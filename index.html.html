@@ -1,0 +1,3181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi Plan Financiero — Tutor IA (v37-v13)</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --bad: #ef4444;
+      --warn: #f59e0b;
+      --border: #334155;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    .wrap { max-width: 1080px; margin: 0 auto; }
+
+    header, .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    h1 { margin: 0; font-size: 1.24rem; letter-spacing: -0.01em; }
+    h2 { margin: 0 0 10px; font-size: 1rem; color: #ffffff; }
+    h3 { margin: 0 0 8px; font-size: 0.92rem; color: #e2e8f0; }
+
+    .sub, .note { color: var(--muted); font-size: 0.84rem; }
+    .note { margin-top: 8px; }
+
+    .controls, .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    header .controls { margin-bottom: 0; }
+
+    button {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.86rem;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: rgba(56, 189, 248, 0.25);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:active { transform: scale(0.98); }
+
+    button.primary, button.tab.active {
+      background: var(--accent);
+      color: #06121f;
+      border-color: var(--accent);
+    }
+
+    button.locked { border-color: var(--warn); color: var(--warn); }
+    button.unlocked { border-color: var(--ok); color: var(--ok); }
+
+    button.del-btn {
+      padding: 6px 10px;
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .kpi { font-size: 1.45rem; font-weight: 700; margin-top: 4px; }
+
+    /* Alertas y semáforo */
+    .alert-box {
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      font-size: 0.87rem;
+    }
+    .alert-box.red { border-color: var(--bad); background: rgba(239, 68, 68, 0.12); color: #fecaca; }
+    .alert-box.amber { border-color: var(--warn); background: rgba(245, 158, 11, 0.12); color: #fde68a; }
+    .alert-box.green { border-color: var(--ok); background: rgba(34, 197, 94, 0.12); color: #bbf7d0; }
+    .alert-box.info { border-color: var(--accent); background: rgba(56, 189, 248, 0.10); color: #bae6fd; }
+
+    /* Candado doble anti-scroll */
+    .row { margin: 12px 0; }
+    .row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 0.88rem;
+      margin-bottom: 4px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      touch-action: pan-y;
+      pointer-events: none;
+      accent-color: var(--accent);
+      height: 24px;
+    }
+    .sliders-unlocked input[type="range"] { pointer-events: auto; cursor: pointer; }
+    input[type="range"]:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 300px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 9px 6px; text-align: left; vertical-align: middle; }
+    th { color: var(--muted); font-weight: 600; }
+    .text-right { text-align: right; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+      font-size: 0.88rem;
+    }
+    input:focus, select:focus {
+      outline: 2px solid rgba(56, 189, 248, 0.4);
+      border-color: var(--accent);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .b-high { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .b-mid { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .b-low { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+
+    .chk-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .chk-item:last-child { border-bottom: none; }
+    .chk-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      flex-shrink: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .pill {
+      font-size: 0.74rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      margin-left: 6px;
+      white-space: nowrap;
+    }
+
+    pre {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      margin: 0;
+    }
+
+    .warn-banner {
+      display: none;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid var(--warn);
+      color: #fde68a;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+    }
+
+    .status-bar {
+      display: none;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid var(--accent);
+      color: #bae6fd;
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+    }
+
+    .scenario-bar {
+      height: 10px;
+      border-radius: 999px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .scenario-fill { height: 100%; border-radius: 999px; }
+
+    @media (max-width: 600px) {
+      body { padding: 10px; }
+      header, .card { padding: 13px; }
+      .controls button, .tabs button { flex: 1 1 auto; text-align: center; }
+    }
+  
+    .w4-prog {
+      height: 7px;
+      border-radius: 999px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin-top: 5px;
+    }
+    .w4-prog-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .ch-pill {
+      display: inline-block;
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      margin-left: 4px;
+      white-space: nowrap;
+    }
+    .st-ok { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .st-part { background: rgba(245, 158, 11, 0.2); color: #fde68a; }
+    .st-pend { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="contentBanner" class="warn-banner">
+      Aviso: estás abriendo este archivo desde un contexto restringido (<code>content://</code>). Cópialo a <strong>Descargas</strong> y ábrelo directamente con <strong>Google Chrome</strong>.
+    </div>
+
+    <div id="statusBar" class="status-bar" role="status" aria-live="polite"></div>
+
+    <header>
+      <div>
+        <h1>Mi Plan Financiero — Tutor IA (v37-v13)</h1>
+        <div class="sub">Offline + JSON · Alertas de cobro (jueves) · Cortes 19 y 30 · EK Xpress (Empire) Caucagua–Altamira</div>
+      </div>
+      <div class="controls">
+        <button id="lockBtn" type="button" class="locked" data-action="toggle-lock">🔒 Barras bloqueadas (anti-scroll)</button>
+        <button type="button" data-action="export-ics">📅 Exportar alertas (.ics)</button>
+        <button type="button" data-action="reset-blocks">Restaurar base</button>
+        <button type="button" class="primary" data-action="export-json">Exportar JSON</button>
+        <button type="button" data-action="import-json-trigger">Importar JSON</button>
+        <input id="importFile" type="file" accept=".json,application/json,text/plain" style="display:none" />
+      </div>
+    </header>
+
+    <!-- Panel de alertas siempre visible en la parte superior -->
+    <div id="topAlertBanner" class="card" style="padding:12px 14px;">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+        <strong style="font-size:0.9rem;">🔔 Centro de alertas activas (hoy)</strong>
+        <button type="button" style="padding:5px 10px; font-size:0.78rem;" data-tab="tutor">Ver plan completo del Tutor</button>
+      </div>
+      <div id="topAlertsContent"></div>
+    </div>
+
+    <!-- Navegación por 7 pestañas -->
+    <nav class="tabs" role="tablist" aria-label="Módulos del plan financiero">
+      <button type="button" class="tab active" data-tab="tutor">1. Tutor IA y Alertas</button>
+      <button type="button" class="tab" data-tab="bloques">2. Bloques y Semana 4</button>
+      <button type="button" class="tab" data-tab="deudas">3. Deudas y Prioridad</button>
+      <button type="button" class="tab" data-tab="brecha">4. Auditoría Brecha BCV</button>
+      <button type="button" class="tab" data-tab="proyectos">5. Proyectos</button>
+      <button type="button" class="tab" data-tab="checklist">6. Checklist</button>
+      <button type="button" class="tab" data-tab="ficha">7. Ficha IA</button>
+      <button type="button" class="tab" data-tab="alertas">8. Alertas y Alarmas</button>
+    </nav>
+
+    <!-- 1. TUTOR IA, PROYECTOR Y ALERTAS -->
+    <section id="panel-tutor" class="panel active">
+      <div class="grid">
+        <div class="card">
+          <div class="sub">Diagnóstico de solvencia</div>
+          <div class="kpi" id="tVerdict">—</div>
+          <div class="note" id="tVerdictSub"></div>
+        </div>
+        <div class="card">
+          <div class="sub">Meses para salir de deudas (Base)</div>
+          <div class="kpi" id="tMonthsBase">—</div>
+          <div class="note" id="tInterestBase"></div>
+        </div>
+        <div class="card">
+          <div class="sub">Capital total de deudas</div>
+          <div class="kpi" id="tDebtTotal">$0.00</div>
+          <div class="note" id="tFreeCash"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Regla de cobro: Jueves + Pensión (22/23) + Bono $80 c/2 meses (3/4)</h2>
+          <div class="form-grid" style="margin-top:0; margin-bottom:10px;">
+            <div>
+              <label class="sub" for="cfgBaseMonth">Ingreso mensual base ($)</label>
+              <input id="cfgBaseMonth" type="number" step="10" min="0" />
+            </div>
+            <div>
+              <label class="sub" for="cfgStrategy">Estrategia de pago</label>
+              <select id="cfgStrategy">
+                <option value="avalancha">Avalancha (mayor interés % primero — Recomendada)</option>
+                <option value="bola">Bola de nieve (menor saldo primero)</option>
+              </select>
+            </div>
+            <div>
+              <label class="sub" for="cfgIncludeBonus">Incluir bono $80 c/2 meses ($40/mes prom.)</label>
+              <select id="cfgIncludeBonus">
+                <option value="1">Sí — abonar $80 extra cada 2 meses a deuda</option>
+                <option value="0">No — solo usar flujo semanal ($420/mes)</option>
+              </select>
+            </div>
+          </div>
+          <div class="note" id="tRuleSummary"></div>
+        </div>
+
+        <div class="card">
+          <h2>Simulador de escenarios (¿qué pasa si muevo dinero?)</h2>
+          <div id="scenarioList"></div>
+          <div class="note">Prueba ajustar el bono o reasignar parte de los $87 por asignar de Semana 4 para ver cuántos meses recortas y cuánto interés evitas.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Alternativas y recomendaciones del Tutor IA</h2>
+        <div id="tutorAdvice"></div>
+      </div>
+
+      <div class="card">
+        <h2>Proyección mes a mes (Estrategia actual — Base)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mes</th>
+                <th class="text-right">Saldo inicial</th>
+                <th class="text-right">Interés generado</th>
+                <th class="text-right">Abono del mes</th>
+                <th class="text-right">Saldo final</th>
+              </tr>
+            </thead>
+            <tbody id="projTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Calendario de alertas clave (descarga <code>.ics</code> para tu teléfono)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Evento</th>
+                <th>Frecuencia</th>
+                <th>Acción recomendada</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Jueves de cobro</strong></td>
+                <td>Semanal (todos los jueves)</td>
+                <td>Aplicar bloque correspondiente: Hijos / Sem 1 / Sem 2 (100% deuda) / Sem 3 (100% deuda) / Sem 4.</td>
+              </tr>
+              <tr>
+                <td><strong>Corte Michael #1 (día 19)</strong></td>
+                <td>Mensual (aviso día 15 y 19)</td>
+                <td>Pagar en divisas para frenar recargo del 30% c/30 días.</td>
+              </tr>
+              <tr>
+                <td><strong>Pensión Hijos (días 22–23)</strong></td>
+                <td>Mensual (día 22)</td>
+                <td>Blindar $180 ($140 pensión + $40 extra). No tocar para deudas.</td>
+              </tr>
+              <tr>
+                <td><strong>Corte Michael #2 (día 30)</strong></td>
+                <td>Mensual (aviso día 26 y 30)</td>
+                <td>Pagar en divisas con bloque Semana 3 + bono si coincide.</td>
+              </tr>
+              <tr>
+                <td><strong>Bono $80 (días 3–4)</strong></td>
+                <td>Bimestral (cada 2 meses)</td>
+                <td>Enviar íntegro a la deuda P1 con 30% interés para acortar salida.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. BLOQUES Y SEMANA 4 -->
+    <section id="panel-bloques" class="panel">
+      <div class="grid">
+        <div class="card">
+          <div class="sub">Ingreso mensual base</div>
+          <div class="kpi" id="kpiIncome">$1,020</div>
+        </div>
+        <div class="card">
+          <div class="sub">Total asignado en bloques</div>
+          <div class="kpi" id="kpiTotal">$1,020</div>
+        </div>
+        <div class="card">
+          <div class="sub">Diferencia / Libre</div>
+          <div class="kpi" id="kpiDiff">$0</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card" id="slidersCard">
+          <h2>Bloques principales (candado doble anti-scroll)</h2>
+          <div class="row">
+            <div class="row-top">
+              <span>Hijos blindados ($140 pensión + $40 extra)</span>
+              <strong id="vKids">$180</strong>
+            </div>
+            <input id="sKids" type="range" min="0" max="400" step="5" value="180" disabled />
+          </div>
+          <div class="row">
+            <div class="row-top">
+              <span>Semana 1: mercado, secos, carne y aseo</span>
+              <strong id="vW1">$210</strong>
+            </div>
+            <input id="sW1" type="range" min="0" max="500" step="5" value="210" disabled />
+          </div>
+          <div class="row">
+            <div class="row-top">
+              <span>Semana 2: 100% deudas (corte día 19)</span>
+              <strong id="vW2">$210</strong>
+            </div>
+            <input id="sW2" type="range" min="0" max="500" step="5" value="210" disabled />
+          </div>
+          <div class="row">
+            <div class="row-top">
+              <span>Semana 3: 100% deudas (corte día 30)</span>
+              <strong id="vW3">$210</strong>
+            </div>
+            <input id="sW3" type="range" min="0" max="500" step="5" value="210" disabled />
+          </div>
+          <div class="row">
+            <div class="row-top">
+              <span>Semana 4: base operativa</span>
+              <strong id="vW4">$210</strong>
+            </div>
+            <input id="sW4" type="range" min="0" max="400" step="5" value="210" disabled />
+          </div>
+          <div class="note">Semana 2 ($210) + Semana 3 ($210) = $420/mes dedicados 100% a deudas.</div>
+        </div>
+
+        <div class="card">
+          <h2>Semana 4: Partidas, Canal y Cumplimiento (EK Xpress Empire)</h2>
+          <div id="w4CascadeBox" class="alert-box info" style="display:none; margin-bottom:10px;"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Partida / Frecuencia / Canal</th>
+                  <th class="text-right">Meta</th>
+                  <th class="text-right">Apartado</th>
+                  <th>Estado</th>
+                  <th class="text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="w4Body"></tbody>
+            </table>
+          </div>
+          <div class="form-grid" id="w4Form">
+            <input id="w4Name" placeholder="Partida (ej: Gasolina, Afeitadas)" />
+            <input id="w4Amount" type="number" step="0.01" min="0" placeholder="Meta USD" />
+            <select id="w4AlertMode">
+              <option value="jueves_sem4">Mensual — Jueves Sem 4 (auto)</option>
+              <option value="mensual_corte">Mensual — Día de corte + colchón</option>
+              <option value="quincenal_15d">Quincenal — Cada 15 días (ancla)</option>
+            </select>
+            <select id="w4Channel">
+              <option value="Electrónico / Pago Móvil">Electrónico / Pago Móvil</option>
+              <option value="Bolívares efectivo">Bolívares efectivo</option>
+              <option value="Divisas efectivo">Divisas efectivo</option>
+              <option value="Mixto / Por definir">Mixto / Por definir</option>
+            </select>
+            <input id="w4DueDay" type="number" min="0" max="31" placeholder="Día corte (solo si aplica)" />
+            <input id="w4Buffer" type="number" min="0" max="20" placeholder="Colchón días (ej: 5)" />
+            <input id="w4Anchor" type="date" title="Solo si es Quincenal c/15 días" />
+            <button type="button" class="primary" data-action="add-w4">Agregar partida</button>
+          </div>
+          <div id="w4Note" class="note"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Check Anti-Impulsos</h2>
+        <div class="chk-item">
+          <input type="checkbox" id="imp1" />
+          <label for="imp1"><strong>1. ¿Protege el bloque de hijos ($180) o los cortes de Michael (días 19 y 30)?</strong></label>
+        </div>
+        <div class="chk-item">
+          <input type="checkbox" id="imp2" />
+          <label for="imp2"><strong>2. ¿Es necesario para operar esta semana (mercado, internet o moto)?</strong></label>
+        </div>
+        <div class="chk-item">
+          <input type="checkbox" id="imp3" />
+          <label for="imp3"><strong>3. ¿Puedo esperar 24 horas y verificar en el proyector si atrasa mi salida?</strong></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. DEUDAS Y PRIORIDAD -->
+    <section id="panel-deudas" class="panel">
+      <div class="card">
+        <h2>Deudas registradas (con tasa mensual para el Proyector IA)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Acreedor</th>
+                <th class="text-right">Capital</th>
+                <th class="text-right">Tasa %/mes</th>
+                <th>Corte / Detalle</th>
+                <th>Método</th>
+                <th>Prio</th>
+                <th class="text-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="debtBody"></tbody>
+          </table>
+        </div>
+        <div class="form-grid">
+          <input id="dName" placeholder="Acreedor" />
+          <input id="dAmount" type="number" step="0.01" min="0.01" placeholder="Monto USD" />
+          <input id="dRateNum" type="number" step="0.1" min="0" placeholder="% interés mensual (ej: 30)" />
+          <input id="dRate" placeholder="Detalle / Corte (ej: día 19)" />
+          <select id="dMethod">
+            <option value="Divisas">Divisas</option>
+            <option value="Pago Móvil / Punto / Bs">Pago Móvil / Punto / Bs</option>
+          </select>
+          <select id="dPrio">
+            <option value="1">Prioridad 1 (P1)</option>
+            <option value="2">Prioridad 2 (P2)</option>
+            <option value="3">Prioridad 3 (P3)</option>
+          </select>
+          <button type="button" class="primary" data-action="add-debt">Agregar deuda</button>
+        </div>
+        <div id="debtSummary" class="note"></div>
+      </div>
+    </section>
+
+    <!-- 4. AUDITORÍA BRECHA BCV -->
+    <section id="panel-brecha" class="panel">
+      <div class="grid">
+        <div class="card">
+          <div class="sub">Pérdida cambiaria del mes (USD)</div>
+          <div class="kpi" id="fxMonth">$0.00</div>
+        </div>
+        <div class="card">
+          <div class="sub">Pérdida del trimestre actual (USD)</div>
+          <div class="kpi" id="fxQuarter">$0.00</div>
+        </div>
+        <div class="card">
+          <div class="sub">Operaciones auditadas</div>
+          <div class="kpi" id="fxCount">0</div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+          <h2 style="margin:0;">Control de pagos, brecha BCV y saldo de deudas</h2>
+          <a href="https://www.bcv.org.ve/" target="_blank" rel="noopener noreferrer" style="color:var(--accent); font-size:0.84rem; font-weight:600; text-decoration:none; border:1px solid var(--border); padding:6px 10px; border-radius:8px; background:var(--card-2);">🌐 Abrir BCV oficial</a>
+        </div>
+        <div class="note" style="margin-top:0; margin-bottom:10px;">
+          <strong>Nota offline:</strong> al ser un archivo HTML local (y más si lo abres desde <code>content://</code>), no puede leer el BCV en silencio en segundo plano. Usa el botón <strong>Abrir BCV oficial</strong> cuando tengas internet, copia la tasa del día y anótala aquí; si no hay internet, déjalo pendiente y regístralo luego.
+        </div>
+        <div class="form-grid">
+          <div>
+            <label class="sub" for="fxDate">1. Fecha de operación</label>
+            <input id="fxDate" type="date" value="2027-01-19" />
+          </div>
+          <div>
+            <label class="sub" for="fxDest">2. Destino / Deuda</label>
+            <select id="fxDest">
+              <option value="">— Selecciona deuda o motivo —</option>
+            </select>
+            <input id="fxDestCustom" placeholder="Si es otro motivo, escríbelo aquí" style="margin-top:6px; display:none;" />
+          </div>
+          <div>
+            <label class="sub" for="fxBs">3. Bs entregados</label>
+            <input id="fxBs" type="number" step="0.01" placeholder="Ej: 190000" />
+          </div>
+          <div>
+            <label class="sub" for="fxBcv">4. Tasa BCV del día</label>
+            <input id="fxBcv" type="number" step="0.01" placeholder="Ej: 920" />
+          </div>
+          <div>
+            <label class="sub" for="fxBuy">5. Tasa compra real (opc.)</label>
+            <input id="fxBuy" type="number" step="0.01" placeholder="Ej: 1050" />
+          </div>
+          <div>
+            <label class="sub" for="fxUsd">6. USD recibidos (auto si pones tasa compra)</label>
+            <input id="fxUsd" type="number" step="0.01" placeholder="Ej: 180" />
+          </div>
+          <div>
+            <label class="sub" for="fxPaid">7. Monto real abonado a la deuda (USD)</label>
+            <input id="fxPaid" type="number" step="0.01" placeholder="Ej: 100 (si te dieron 100.20)" />
+          </div>
+          <div style="display:flex; flex-direction:column; justify-content:flex-end; gap:6px;">
+            <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.84rem; color:#fde68a; background:rgba(245,158,11,0.14); border:1px solid var(--warn); border-radius:10px; padding:9px 10px; font-weight:600; cursor:pointer;">
+              <input id="fxDeductDebt" type="checkbox" style="width:18px; height:18px; margin-top:1px; flex-shrink:0; accent-color:var(--warn);" />
+              <span>Descontar monto abonado de la deuda elegida <span style="display:block; font-size:0.74rem; font-weight:400; color:#cbd5e1;">Usa el campo 7 si abonaste distinto a los USD recibidos.</span></span>
+            </label>
+            <button type="button" class="primary" style="width:100%;" data-action="add-fx">Registrar compra</button>
+          </div>
+        </div>
+        <div id="fxLivePreview" class="alert-box info" style="margin-top:10px; margin-bottom:0; padding:8px 12px; font-size:0.83rem;">
+          Equivalente BCV: <strong>$0.00</strong> · Pérdida estimada: <strong>$0.00</strong>
+        </div>
+        <div class="table-wrap" style="margin-top:12px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Destino</th>
+                <th class="text-right">Bs</th>
+                <th>BCV / Compra</th>
+                <th class="text-right">USD rec.</th>
+                <th class="text-right">Pérdida USD</th>
+                <th class="text-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="fxBody"></tbody>
+          </table>
+        </div>
+        <div id="fxDebtImpactBox" class="card" style="margin-top:12px; background:var(--card-2);">
+          <div style="margin-bottom:8px;">
+            <h3 style="margin:0;">Estado por deuda tras pagos registrados (próximo período y liquidación)</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Deuda</th>
+                  <th class="text-right">Abonado (FX)</th>
+                  <th class="text-right">Saldo actual</th>
+                  <th class="text-right">Interés prox. mes</th>
+                  <th class="text-right">Pago est. prox. corte</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody id="fxDebtImpactBody"></tbody>
+            </table>
+          </div>
+          <div class="note">Si una deuda queda en <strong>$0.00</strong>, se marca como <strong>SALDADA</strong> y su presupuesto pasa a recalcular las demás deudas en el Tutor IA y la Ficha IA.</div>
+        </div>
+        <div class="note">Fórmula: Pérdida USD = máx(0, (Bs ÷ Tasa BCV) − USD recibidos). El Tutor IA cruza esta fuga con tu presupuesto de deudas.</div>
+      </div>
+    </section>
+
+    <!-- 5. PROYECTOS E INVERSIONES -->
+    <section id="panel-proyectos" class="panel">
+      <div class="card">
+        <h2>Proyectos e Inversiones (bitácora real)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Proyecto</th>
+                <th class="text-right">Aporte USD</th>
+                <th>Estado</th>
+                <th>Nota</th>
+                <th class="text-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="projBody"></tbody>
+          </table>
+        </div>
+        <div class="form-grid">
+          <input id="pName" placeholder="Proyecto" />
+          <input id="pAmount" type="number" step="0.01" placeholder="Aporte USD" />
+          <select id="pStatus">
+            <option value="Pausado (prioridad deudas)">Pausado (prioridad deudas)</option>
+            <option value="En preparación">En preparación</option>
+            <option value="Activo">Activo</option>
+          </select>
+          <input id="pNote" placeholder="Nota" />
+          <button type="button" class="primary" data-action="add-proj">Agregar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. CHECKLIST ARRANQUE -->
+    <section id="panel-checklist" class="panel">
+      <div class="card">
+        <h2>Arranque de año: Deudas y Negocio</h2>
+        <div id="chkList"></div>
+        <div class="form-grid">
+          <input id="cLabel" placeholder="Nueva tarea..." />
+          <select id="cCat">
+            <option value="Deudas">Deudas</option>
+            <option value="Negocio">Negocio</option>
+          </select>
+          <button type="button" class="primary" data-action="add-chk">Agregar tarea</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. FICHA IA -->
+    <section id="panel-ficha" class="panel">
+      <div class="card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+          <h2 style="margin:0;">Ficha IA dinámica (se actualiza sola con tus datos)</h2>
+          <button type="button" data-action="copy-ficha">Copiar ficha</button>
+        </div>
+        <pre id="fichaText"></pre>
+      </div>
+    </section>
+
+    <!-- 8. ALERTAS Y ALARMAS INTEGRADAS (ACCIONES CON PLATA EN MANO) -->
+    <section id="panel-alertas" class="panel">
+      <div class="card">
+        <h2>Centro de Recordatorios Accionables (Qué hacer con la plata en mano)</h2>
+        <div class="sub">Cada alerta tiene <strong>hora exacta</strong>, <strong>cantidad de repeticiones/recordatorios</strong>, <strong>instrucción concreta</strong> (pagar, apartar, comprar o verificar) y funciona sin depender de <code>.ics</code>.</div>
+        <div class="controls" style="margin-top:10px;">
+          <button type="button" class="primary" data-action="test-alarm">🔔 Probar alarma + notificación</button>
+          <button type="button" data-action="export-csv">📄 Descargar CSV para Google Calendar</button>
+          <button type="button" data-action="copy-gas">📋 Copiar Google Apps Script (por hora/repetición)</button>
+        </div>
+        <div class="form-grid" style="margin-top:10px;">
+          <input id="remTitle" placeholder="Actividad (ej: Pagar Internet casa)" />
+          <select id="remType">
+            <option value="Pagar">Pagar</option>
+            <option value="Apartar">Apartar</option>
+            <option value="Comprar">Comprar</option>
+            <option value="Verificar">Verificar</option>
+          </select>
+          <select id="remFreq">
+            <option value="jueves">Cada jueves</option>
+            <option value="mensual">Mensual (día del mes)</option>
+            <option value="bimestral">Cada 2 meses (días 3–4)</option>
+            <option value="quincenal">Cada 15 días</option>
+          </select>
+          <input id="remDay" type="number" min="1" max="31" placeholder="Día (si es mensual)" />
+          <input id="remTime" type="time" value="09:00" />
+          <input id="remRepeat" type="number" min="1" max="10" value="3" placeholder="Veces / rep." />
+          <input id="remAction" placeholder="Qué hacer con la plata en mano..." />
+          <button type="button" class="primary" data-action="add-reminder">+ Agregar alerta</button>
+        </div>
+        <div id="alarmLog" class="note">Estado: listo para probar.</div>
+      </div>
+
+      <div class="card">
+        <h2>Lista de recordatorios configurados (edita hora, repeticiones o instrucción)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Actividad / Tipo</th>
+                <th>Próxima fecha / Hora</th>
+                <th class="text-right">Repeticiones</th>
+                <th>Qué hacer con la plata</th>
+                <th class="text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="remindersBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Google Apps Script (envío por hora y cantidad de recordatorios)</h2>
+        <pre id="gasSnippet"></pre>
+      </div>
+    </section>
+
+
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "mi_plan_financiero_jhovanny_v37_v13";
+
+      const DEFAULT_STATE = {
+        locked: true,
+        income: 1020,
+        strategy: "avalancha",
+        includeBonus: true,
+        blocks: { kids: 180, w1: 210, w2: 210, w3: 210, w4: 210 },
+        impulsos: [false, false, false],
+        debts: [
+          {
+            id: 1,
+            name: "Michael (Deuda #1)",
+            amount: 146.20,
+            monthlyRate: 30,
+            rate: "Corte día 19",
+            method: "Divisas",
+            prio: 1
+          },
+          {
+            id: 2,
+            name: "Michael (Deuda #2)",
+            amount: 270.00,
+            monthlyRate: 30,
+            rate: "Corte día 30",
+            method: "Divisas",
+            prio: 1
+          },
+          {
+            id: 3,
+            name: "Sr. Toño",
+            amount: 60.00,
+            monthlyRate: 0,
+            rate: "Sin interés",
+            method: "Pago Móvil / Punto / Bs",
+            prio: 3
+          }
+        ],
+        fx: [],
+        projects: [
+          {
+            id: 1,
+            name: "Bodegón y licorería (con Yoselin)",
+            amount: 0,
+            status: "Pausado (prioridad deudas)",
+            note: "Retomar tras liquidar deudas al 30%"
+          }
+        ],
+        w4Items: [
+          { id: 1, name: "Internet de la casa", amount: 30, freq: "Mensual", alertMode: "jueves_sem4", channel: "Electrónico / Pago Móvil", saved: 0, dueDay: 10, bufferDays: 0, anchorDate: "" },
+          { id: 2, name: "Aceite Ipone (mensual)", amount: 18, freq: "Mensual", alertMode: "jueves_sem4", channel: "Divisas efectivo", saved: 0, dueDay: 0, bufferDays: 0, anchorDate: "" },
+          { id: 3, name: "Fondo desgaste moto (Timsun / relación)", amount: 25, freq: "Mensual", alertMode: "jueves_sem4", channel: "Divisas efectivo", saved: 0, dueDay: 0, bufferDays: 0, anchorDate: "" },
+          { id: 4, name: "Gasolina ruta Caucagua–Altamira (Edif. Arichuna)", amount: 50, freq: "Mensual", alertMode: "jueves_sem4", channel: "Electrónico / Pago Móvil", saved: 0, dueDay: 0, bufferDays: 0, anchorDate: "" },
+          { id: 5, name: "Afeitadas (3 personas — retiro Sem 4 / 2x mes)", amount: 30, freq: "Quincenal", alertMode: "quincenal_15d", channel: "Divisas efectivo", saved: 0, dueDay: 0, bufferDays: 0, anchorDate: "2027-01-28" },
+          { id: 6, name: "Por asignar (otros operativos / hogar)", amount: 57, freq: "Mensual", alertMode: "mensual_corte", channel: "Mixto / Por definir", saved: 0, dueDay: 0, bufferDays: 0, anchorDate: "" }
+        ],
+        checklist: [
+          { id: "1", label: "Listar todas las deudas: monto, tasa/recargo y fecha", category: "Deudas", checked: false },
+          { id: "2", label: "Aplicar estrategia Avalancha (liquidar Michael primero)", category: "Deudas", checked: false },
+          { id: "3", label: "Elegir 1 oferta con lo que ya tienes (sin crédito nuevo)", category: "Negocio", checked: false },
+          { id: "4", label: "Revisar alertas cada jueves antes de gastar", category: "Negocio", checked: false }
+        ]
+      };
+
+      let storageOk = true;
+      let state = loadState();
+
+      function cloneDefault() {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+
+      function esc(str) {
+        return String(str).replace(/[&<>"']/g, function (m) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
+        });
+      }
+
+      function setStatus(msg) {
+        const bar = document.getElementById("statusBar");
+        if (!bar) return;
+        bar.textContent = msg;
+        bar.style.display = "block";
+      }
+
+      function normalizeDebt(d, idx) {
+        let mRate = Number(d.monthlyRate);
+        if (Number.isNaN(mRate)) {
+          const match = String(d.rate || "").match(/(\d+(?:\.\d+)?)\s*%/);
+          mRate = match ? Number(match[1]) : 0;
+        }
+        return {
+          id: Number(d.id) || (Date.now() + idx),
+          name: String(d.name || "Deuda"),
+          amount: Math.max(0, Number(d.amount) || 0),
+          unpaidInterest: Math.max(0, Number(d.unpaidInterest) || 0),
+          monthlyRate: Math.max(0, mRate),
+          rate: String(d.rate || "—"),
+          method: String(d.method || "Divisas"),
+          prio: [1, 2, 3].includes(Number(d.prio)) ? Number(d.prio) : 2
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY)
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v37_v12")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v37_v11")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v37_v10")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v37_v9")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v37_v8")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v37_v7")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v37_v6")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v37_v5")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v37_v4")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v36")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v35")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v34")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v33")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v32")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v31")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v30")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v29")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v28")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v27")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v26")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v25")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v24")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v23")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v22")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v21")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v20")
+            || window.localStorage.getItem("mi_plan_financiero_jhovanny_v19");
+          if (!raw) return cloneDefault();
+          const parsed = JSON.parse(raw);
+          return sanitizeState(parsed);
+        } catch (err) {
+          storageOk = false;
+          return cloneDefault();
+        }
+      }
+
+      function sanitizeState(parsed) {
+        const def = cloneDefault();
+        if (!parsed || typeof parsed !== "object") return def;
+        const b = parsed.blocks || {};
+        const w23Split = (b.w2 === undefined && b.w3 === undefined && b.w23 !== undefined)
+          ? Number(b.w23) / 2
+          : 210;
+        return {
+          ...def,
+          ...parsed,
+          income: Math.max(0, Number(parsed.income) || 1020),
+          strategy: parsed.strategy === "bola" ? "bola" : "avalancha",
+          includeBonus: parsed.includeBonus !== false,
+          blocks: {
+            kids: Math.max(0, Number(b.kids ?? 180) || 0),
+            w1: Math.max(0, Number(b.w1 ?? 210) || 0),
+            w2: Math.max(0, Number(b.w2 ?? w23Split) || 0),
+            w3: Math.max(0, Number(b.w3 ?? w23Split) || 0),
+            w4: Math.max(0, Number(b.w4 ?? 210) || 0)
+          },
+          impulsos: Array.isArray(parsed.impulsos) ? parsed.impulsos.slice(0, 3).map(Boolean) : [false, false, false],
+          debts: Array.isArray(parsed.debts) ? parsed.debts.map(normalizeDebt) : def.debts,
+          fx: Array.isArray(parsed.fx) ? parsed.fx : [],
+          projects: Array.isArray(parsed.projects) ? parsed.projects : def.projects,
+          w4Items: Array.isArray(parsed.w4Items) ? parsed.w4Items.map(function (item, idx) {
+            const amt = Math.max(0, Number(item.amount) || 0);
+            const sav = Math.max(0, Math.min(amt, Number(item.saved) || 0));
+            const defItem = def.w4Items[idx] || {};
+            const dueDayRaw = item.dueDay !== undefined ? Number(item.dueDay) : Number(defItem.dueDay || 0);
+            const dueDay = (Number.isNaN(dueDayRaw) || dueDayRaw < 0 || dueDayRaw > 31) ? 0 : Math.round(dueDayRaw);
+            const bufRaw = item.bufferDays !== undefined ? Number(item.bufferDays) : Number(defItem.bufferDays || 0);
+            const bufferDays = (Number.isNaN(bufRaw) || bufRaw < 0 || bufRaw > 20) ? 0 : Math.round(bufRaw);
+            const anchorDate = item.anchorDate ? String(item.anchorDate) : (defItem.anchorDate || "");
+            const validModes = ["mensual_corte", "quincenal_15d", "jueves_sem4"];
+            let alertMode = validModes.includes(item.alertMode)
+              ? item.alertMode
+              : (defItem.alertMode || (String(item.freq || "").toLowerCase().indexOf("quincenal") !== -1 ? "quincenal_15d" : "jueves_sem4"));
+            return {
+              id: Number(item.id) || (Date.now() + idx),
+              name: String(item.name || "Partida"),
+              amount: amt,
+              freq: String(item.freq || (alertMode === "quincenal_15d" ? "Quincenal" : "Mensual")),
+              alertMode: alertMode,
+              channel: String(item.channel || "Mixto / Por definir"),
+              saved: sav,
+              dueDay: dueDay,
+              bufferDays: bufferDays,
+              anchorDate: anchorDate
+            };
+          }) : def.w4Items,
+          checklist: Array.isArray(parsed.checklist) ? parsed.checklist : def.checklist
+        };
+      }
+
+      function saveState(msg) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          storageOk = true;
+        } catch (err) {
+          storageOk = false;
+        }
+        if (msg) setStatus(msg + (storageOk ? "" : " (solo en memoria en este visor)"));
+      }
+
+      /* Navegación */
+      function showTab(id) {
+        document.querySelectorAll(".panel").forEach(function (p) { p.classList.remove("active"); });
+        document.querySelectorAll(".tab").forEach(function (t) { t.classList.toggle("active", t.dataset.tab === id); });
+        const target = document.getElementById("panel-" + id);
+        if (target) target.classList.add("active");
+      }
+
+      /* Motor de simulación de deudas mes a mes */
+      function simulatePayoff(debts, baseMonthlyBudget, bonusEvery2Months, strategy) {
+        let items = debts
+          .filter(function (d) { return (Number(d.amount) + (Number(d.unpaidInterest) || 0)) > 0.01; })
+          .map(function (d) {
+            return {
+              name: d.name,
+              bal: Number(d.amount) + (Number(d.unpaidInterest) || 0),
+              rate: (Number(d.monthlyRate) || 0) / 100
+            };
+          });
+
+        if (!items.length) {
+          return { months: 0, totalInterest: 0, totalPaid: 0, ahogado: false, rows: [] };
+        }
+
+        const startDebt = items.reduce(function (a, b) { return a + b.bal; }, 0);
+        let totalInterest = 0;
+        let totalPaid = 0;
+        const rows = [];
+        const maxMonths = 36;
+
+        for (let m = 1; m <= maxMonths; m++) {
+          const initialBal = items.reduce(function (a, b) { return a + b.bal; }, 0);
+          if (initialBal <= 0.01) break;
+
+          let monthInt = 0;
+          items.forEach(function (it) {
+            if (it.bal > 0 && it.rate > 0) {
+              const inter = it.bal * it.rate;
+              it.bal += inter;
+              monthInt += inter;
+            }
+          });
+          totalInterest += monthInt;
+
+          if (strategy === "bola") {
+            items.sort(function (a, b) { return a.bal - b.bal || b.rate - a.rate; });
+          } else {
+            items.sort(function (a, b) { return b.rate - a.rate || b.bal - a.bal; });
+          }
+
+          let avail = baseMonthlyBudget + ((bonusEvery2Months > 0 && m % 2 === 1) ? bonusEvery2Months : 0);
+          let paidThisMonth = 0;
+
+          for (let i = 0; i < items.length && avail > 0; i++) {
+            if (items[i].bal <= 0) continue;
+            const pay = Math.min(items[i].bal, avail);
+            items[i].bal -= pay;
+            avail -= pay;
+            paidThisMonth += pay;
+          }
+          totalPaid += paidThisMonth;
+
+          const endBal = items.reduce(function (a, b) { return a + b.bal; }, 0);
+          rows.push({
+            month: m,
+            initialBal: initialBal,
+            monthInt: monthInt,
+            paid: paidThisMonth,
+            endBal: endBal
+          });
+
+          if (endBal <= 0.01) {
+            return { months: m, totalInterest: totalInterest, totalPaid: totalPaid, ahogado: false, rows: rows };
+          }
+        }
+
+        const finalBal = items.reduce(function (a, b) { return a + b.bal; }, 0);
+        return {
+          months: maxMonths,
+          totalInterest: totalInterest,
+          totalPaid: totalPaid,
+          ahogado: finalBal >= startDebt * 0.9 || baseMonthlyBudget <= 0,
+          rows: rows
+        };
+      }
+
+      /* Alertas dinámicas según día real del mes / semana */
+      function renderAlerts() {
+        const now = new Date();
+        const dayOfWeek = now.getDay(); // 4 = jueves
+        const dom = now.getDate();
+        const alerts = [];
+
+        if (dayOfWeek === 4) {
+          alerts.push({
+            cls: "amber",
+            text: "📅 Hoy es JUEVES DE COBRO: ejecuta el bloque correspondiente de tu plan (Hijos / Sem 1 / Sem 2 ó 3 100% deuda / Sem 4)."
+          });
+        }
+        if (dom >= 15 && dom <= 19) {
+          alerts.push({
+            cls: dom === 19 ? "red" : "amber",
+            text: "🚨 Corte Michael #1 (día 19): " + (dom === 19 ? "¡HOY VENCE!" : "faltan " + (19 - dom) + " día(s).") + " Prioriza pagar en divisas para frenar el 30%."
+          });
+        }
+        if (dom >= 21 && dom <= 23) {
+          alerts.push({
+            cls: "info",
+            text: "🛡️ Pensión de Hijos (días 22–23): blinda los $180 ($140 pensión + $40 extra). No tocar para deudas."
+          });
+        }
+        if (dom >= 26 && dom <= 30) {
+          alerts.push({
+            cls: dom === 30 ? "red" : "amber",
+            text: "🚨 Corte Michael #2 (día 30): " + (dom === 30 ? "¡HOY VENCE!" : "faltan " + (30 - dom) + " día(s).") + " Cubrir con bloque Semana 3 en divisas."
+          });
+        }
+        if (dom >= 1 && dom <= 4) {
+          alerts.push({
+            cls: "green",
+            text: "💵 Revisa bono bimestral de $80 (cae días 3 o 4 cada 2 meses): si toca este mes, envíalo directo a Michael (30%)."
+          });
+        }
+
+        const ymNow = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+        (state.debts || []).forEach(function (d) {
+          if ((Number(d.amount) || 0) <= 0.01) return;
+          const mCorte = String(d.rate || "").match(/d[ií]a\s*(\d{1,2})/i);
+          if (!mCorte) return;
+          const dueDay = Number(mCorte[1]);
+          if (dom >= dueDay) {
+            const hasPaidThisMonth = (state.fx || []).some(function (x) {
+              return String(x.date || "").slice(0, 7) === ymNow &&
+                ((x.debtId != null && Number(x.debtId) === Number(d.id)) ||
+                 String(x.dest || "").trim().toLowerCase() === String(d.name || "").trim().toLowerCase());
+            });
+            if (!hasPaidThisMonth) {
+              alerts.push({
+                cls: "red",
+                text: "🚨 Falta registrar el pago de " + d.name + " (corte día " + dueDay + "). Si ya pagaste, regístralo en Brecha BCV para actualizar el saldo."
+              });
+            }
+          }
+        });
+
+        if (!alerts.length) {
+          alerts.push({
+            cls: "green",
+            text: "✅ Sin vencimientos críticos hoy. Mantén el foco: próximo jueves cobro, corte día 19 (Michael #1), día 22 pensión y día 30 (Michael #2)."
+          });
+        }
+
+        document.getElementById("topAlertsContent").innerHTML = alerts.map(function (a) {
+          return '<div class="alert-box ' + a.cls + '" style="margin-bottom:6px; padding:8px 11px;">' + esc(a.text) + "</div>";
+        }).join("");
+      }
+
+      /* Render del Tutor IA y Proyector */
+      function renderTutor() {
+        const debtBudget = state.blocks.w2 + state.blocks.w3;
+        const bonusAmt = state.includeBonus ? 80 : 0;
+        const totalDebt = state.debts.reduce(function (acc, d) { return acc + (Number(d.amount) || 0); }, 0);
+        const month1Int = state.debts.reduce(function (acc, d) {
+          return acc + ((Number(d.amount) || 0) * ((Number(d.monthlyRate) || 0) / 100));
+        }, 0);
+
+        const simBase = simulatePayoff(state.debts, debtBudget, bonusAmt, state.strategy);
+        const simNoBonus = simulatePayoff(state.debts, debtBudget, 0, state.strategy);
+        const simBoost40 = simulatePayoff(state.debts, debtBudget + 40, 80, "avalancha");
+        const simBoost87 = simulatePayoff(state.debts, debtBudget + 87, 80, "avalancha");
+
+        document.getElementById("cfgBaseMonth").value = state.income;
+        document.getElementById("cfgStrategy").value = state.strategy;
+        document.getElementById("cfgIncludeBonus").value = state.includeBonus ? "1" : "0";
+
+        document.getElementById("tDebtTotal").textContent = "$" + totalDebt.toFixed(2);
+        document.getElementById("tFreeCash").textContent = "Interés estimado Mes 1: $" + month1Int.toFixed(2);
+
+        const verdictEl = document.getElementById("tVerdict");
+        const verdictSub = document.getElementById("tVerdictSub");
+        if (totalDebt <= 0.01) {
+          verdictEl.textContent = "LIBRE";
+          verdictEl.style.color = "var(--ok)";
+          verdictSub.textContent = "No tienes deudas activas registradas.";
+        } else if (simBase.ahogado || debtBudget <= month1Int) {
+          verdictEl.textContent = "INSUFICIENTE";
+          verdictEl.style.color = "var(--bad)";
+          verdictSub.textContent = "Los intereses superan o igualan tu abono mensual ($" + debtBudget.toFixed(0) + ").";
+        } else if (simBase.months <= 2) {
+          verdictEl.textContent = "SUFICIENTE";
+          verdictEl.style.color = "var(--ok)";
+          verdictSub.textContent = "Con tu ritmo actual liquidas rápido y frenas el 30%.";
+        } else if (simBase.months <= 5) {
+          verdictEl.textContent = "AJUSTADO";
+          verdictEl.style.color = "var(--warn)";
+          verdictSub.textContent = "Sales de deudas, pero con margen sensible a brecha BCV o imprevistos.";
+        } else {
+          verdictEl.textContent = "PRESIÓN ALTA";
+          verdictEl.style.color = "var(--bad)";
+          verdictSub.textContent = "Tardas más de 5 meses: conviene inyectar parte de los $87 o renegociar tasa.";
+        }
+
+        document.getElementById("tMonthsBase").textContent = simBase.ahogado
+          ? "No baja"
+          : (simBase.months + (simBase.months === 1 ? " mes" : " meses"));
+        document.getElementById("tInterestBase").textContent =
+          "Interés acumulado estimado: $" + simBase.totalInterest.toFixed(2);
+
+        document.getElementById("tRuleSummary").textContent =
+          "Flujo semanal deuda: $" + debtBudget.toFixed(0) + "/mes (Sem 2 + Sem 3)" +
+          (state.includeBonus ? " + $80 bimestral (c/2 meses)." : " (sin contar bono $80).");
+
+        // Barras de escenarios comparativos
+        const scenarios = [
+          {
+            label: "Solo Sem 2+3 ($" + debtBudget.toFixed(0) + "/mes, sin bono)",
+            res: simNoBonus,
+            color: "#f59e0b"
+          },
+          {
+            label: "Plan actual + bono $80 c/2 meses",
+            res: simBase,
+            color: "#38bdf8"
+          },
+          {
+            label: "Ajuste ligero (+$40 de los $87 libres)",
+            res: simBoost40,
+            color: "#22c55e"
+          },
+          {
+            label: "Ataque total (+$87 de Sem 4 + bono)",
+            res: simBoost87,
+            color: "#10b981"
+          }
+        ];
+
+        const maxM = Math.max(1, ...scenarios.map(function (s) { return s.res.ahogado ? 12 : s.res.months; }));
+        document.getElementById("scenarioList").innerHTML = scenarios.map(function (s) {
+          const mText = s.res.ahogado ? "No baja" : (s.res.months + (s.res.months === 1 ? " mes" : " meses"));
+          const pct = Math.min(100, Math.round(((s.res.ahogado ? maxM : s.res.months) / maxM) * 100));
+          return (
+            '<div style="margin-bottom:10px;">' +
+            '<div class="row-top" style="font-size:0.83rem;">' +
+            "<span>" + esc(s.label) + "</span>" +
+            "<strong>" + mText + " · int: $" + s.res.totalInterest.toFixed(0) + "</strong>" +
+            "</div>" +
+            '<div class="scenario-bar"><div class="scenario-fill" style="width:' + pct + '%; background:' + s.color + ';"></div></div>' +
+            "</div>"
+          );
+        }).join("");
+
+        // Alternativas concretas
+        const totalFxLoss = state.fx.reduce(function (a, x) { return a + (Number(x.lossUsd) || 0); }, 0);
+        const advice = [];
+        advice.push(
+          '<div class="alert-box info"><strong>Estrategia óptima (Avalancha):</strong> paga primero las deudas de <strong>Michael (30%/mes)</strong> y deja de último a <strong>Sr. Toño ($60 al 0%)</strong>. Liquidar primero el 30% evita que la deuda se coma tu flujo.</div>'
+        );
+        if (simBoost87.totalInterest < simBase.totalInterest) {
+          const saved = simBase.totalInterest - simBoost87.totalInterest;
+          advice.push(
+            '<div class="alert-box green"><strong>Si te miras ahogado o quieres acelerar:</strong> mover los <strong>$87 por asignar</strong> de Semana 4 temporalmente a deuda recorta intereses en <strong>$' + saved.toFixed(2) + "</strong> frente al plan base.</div>"
+          );
+        }
+        if (totalFxLoss > 0) {
+          advice.push(
+            '<div class="alert-box amber"><strong>Detector de fuga BCV:</strong> llevas <strong>$' + totalFxLoss.toFixed(2) + "</strong> perdidos en brecha cambiaria. Cada dólar perdido por brecha retrasa tu salida de deudas.</div>"
+          );
+        }
+        advice.push(
+          '<div class="alert-box"><strong>Regla de oro para proyectos:</strong> mantén el <strong>Bodegón y licorería (con Yoselin)</strong> en pausa hasta liquidar el bloque del 30% de Michael. Así arrancas sin lastre financiero.</div>'
+        );
+        document.getElementById("tutorAdvice").innerHTML = advice.join("");
+
+        // Tabla mes a mes
+        document.getElementById("projTableBody").innerHTML = simBase.rows.map(function (r) {
+          return (
+            "<tr>" +
+            "<td>Mes " + r.month + "</td>" +
+            '<td class="text-right">$' + r.initialBal.toFixed(2) + "</td>" +
+            '<td class="text-right" style="color:var(--warn);">$' + r.monthInt.toFixed(2) + "</td>" +
+            '<td class="text-right" style="color:var(--ok);">$' + r.paid.toFixed(2) + "</td>" +
+            '<td class="text-right"><strong>$' + r.endBal.toFixed(2) + "</strong></td>" +
+            "</tr>"
+          );
+        }).join("");
+      }
+
+      /* Exportar calendario .ics para teléfono Android (RFC 5545 estricto + UTC) */
+      function exportICS() {
+        function foldLine(line) {
+          const encoder = new TextEncoder();
+          const bytes = encoder.encode(line);
+          if (bytes.length <= 75) return line;
+          const out = [];
+          let cur = "";
+          let curBytes = 0;
+          for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            const b = encoder.encode(ch).length;
+            if (curBytes + b > 74) {
+              out.push(cur);
+              cur = " " + ch;
+              curBytes = 1 + b;
+            } else {
+              cur += ch;
+              curBytes += b;
+            }
+          }
+          if (cur) out.push(cur);
+          return out.join("\r\n");
+        }
+        function escIcs(str) {
+          return String(str || "")
+            .replace(/\\/g, "\\\\")
+            .replace(/;/g, "\\;")
+            .replace(/,/g, "\\,")
+            .replace(/\r?\n/g, "\\n");
+        }
+        function vetToUtc(ymd, hhmmss) {
+          // America/Caracas es UTC-4 (sin horario de verano)
+          const y = Number(ymd.slice(0, 4));
+          const m = Number(ymd.slice(4, 6)) - 1;
+          const d = Number(ymd.slice(6, 8));
+          const hh = Number(hhmmss.slice(0, 2)) + 4;
+          const mm = Number(hhmmss.slice(2, 4));
+          const ss = Number(hhmmss.slice(4, 6));
+          const dt = new Date(Date.UTC(y, m, d, hh, mm, ss));
+          const uy = dt.getUTCFullYear();
+          const um = String(dt.getUTCMonth() + 1).padStart(2, "0");
+          const ud = String(dt.getUTCDate()).padStart(2, "0");
+          const uh = String(dt.getUTCHours()).padStart(2, "0");
+          const umi = String(dt.getUTCMinutes()).padStart(2, "0");
+          const us = String(dt.getUTCSeconds()).padStart(2, "0");
+          return "" + uy + um + ud + "T" + uh + umi + us + "Z";
+        }
+        function fmtYmd(d) {
+          const y = d.getFullYear();
+          const m = String(d.getMonth() + 1).padStart(2, "0");
+          const day = String(d.getDate()).padStart(2, "0");
+          return "" + y + m + day;
+        }
+        function lastThursdayOfMonth(year, monthIndex) {
+          const d = new Date(year, monthIndex + 1, 0);
+          while (d.getDay() !== 4) {
+            d.setDate(d.getDate() - 1);
+          }
+          return d;
+        }
+
+        const rawLines = [
+          "BEGIN:VCALENDAR",
+          "VERSION:2.0",
+          "PRODID:-//Jhovanny//Mi Plan Financiero v37//ES",
+          "CALSCALE:GREGORIAN",
+          "METHOD:PUBLISH",
+          "BEGIN:VEVENT",
+          "UID:cobro-jueves-v37@planfinanciero",
+          "DTSTAMP:20261227T160000Z",
+          "DTSTART:" + vetToUtc("20270107", "090000"),
+          "DTEND:" + vetToUtc("20270107", "093000"),
+          "RRULE:FREQ=WEEKLY;BYDAY=TH",
+          "SUMMARY:" + escIcs("Cobro Jueves - Ejecutar Bloque Semanal"),
+          "DESCRIPTION:" + escIcs("Aplica el bloque de la semana en Mi Plan Financiero v37."),
+          "END:VEVENT",
+          "BEGIN:VEVENT",
+          "UID:corte-michael-1-v37@planfinanciero",
+          "DTSTAMP:20261227T160000Z",
+          "DTSTART:" + vetToUtc("20270119", "090000"),
+          "DTEND:" + vetToUtc("20270119", "093000"),
+          "RRULE:FREQ=MONTHLY;BYMONTHDAY=19",
+          "SUMMARY:" + escIcs("Corte Michael #1 (30% - Divisas)"),
+          "DESCRIPTION:" + escIcs("Pagar con bloque Semana 2 en divisas para frenar recargo del 30%."),
+          "END:VEVENT",
+          "BEGIN:VEVENT",
+          "UID:pension-hijos-v37@planfinanciero",
+          "DTSTAMP:20261227T160000Z",
+          "DTSTART:" + vetToUtc("20270122", "090000"),
+          "DTEND:" + vetToUtc("20270122", "093000"),
+          "RRULE:FREQ=MONTHLY;BYMONTHDAY=22",
+          "SUMMARY:" + escIcs("Pension Hijos ($180 blindados)"),
+          "DESCRIPTION:" + escIcs("Separar $140 pension + $40 extra. No tocar para deudas."),
+          "END:VEVENT",
+          "BEGIN:VEVENT",
+          "UID:corte-michael-2-v37@planfinanciero",
+          "DTSTAMP:20261227T160000Z",
+          "DTSTART:" + vetToUtc("20270130", "090000"),
+          "DTEND:" + vetToUtc("20270130", "093000"),
+          "RRULE:FREQ=MONTHLY;BYMONTHDAY=30",
+          "SUMMARY:" + escIcs("Corte Michael #2 (30% - Divisas)"),
+          "DESCRIPTION:" + escIcs("Pagar con bloque Semana 3 en divisas."),
+          "END:VEVENT",
+          "BEGIN:VEVENT",
+          "UID:bono-80-v37@planfinanciero",
+          "DTSTAMP:20261227T160000Z",
+          "DTSTART:" + vetToUtc("20270103", "090000"),
+          "DTEND:" + vetToUtc("20270103", "093000"),
+          "RRULE:FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=3",
+          "SUMMARY:" + escIcs("Bono Bimestral $80 (directo a deuda P1)"),
+          "DESCRIPTION:" + escIcs("Cae cada 2 meses los dias 3 o 4. Destinar a la deuda con 30% interes."),
+          "END:VEVENT"
+        ];
+
+        function pushEscalatedEvent(uidPrefix, ymd, summary, desc, isInternet) {
+          const slots = isInternet
+            ? [
+                { tag: "Manana", s: "090000", e: "093000" },
+                { tag: "Mediodia", s: "130000", e: "133000" },
+                { tag: "Tarde", s: "180000", e: "183000" }
+              ]
+            : [{ tag: "Manana", s: "090000", e: "093000" }];
+          slots.forEach(function (sl, i) {
+            const label = isInternet ? " [" + sl.tag + " - pagar con dinero en mano]" : "";
+            rawLines.push(
+              "BEGIN:VEVENT",
+              "UID:" + uidPrefix + "-" + i + "-v37@planfinanciero",
+              "DTSTAMP:20261227T180000Z",
+              "DTSTART:" + vetToUtc(ymd, sl.s),
+              "DTEND:" + vetToUtc(ymd, sl.e),
+              "SUMMARY:" + escIcs(summary + label),
+              "DESCRIPTION:" + escIcs(desc),
+              "END:VEVENT"
+            );
+          });
+        }
+
+        (state.w4Items || []).forEach(function (it) {
+          if (String(it.name || "").toLowerCase().indexOf("por asignar") !== -1) return;
+          const meta = Number(it.amount) || 0;
+          const saved = Number(it.saved) || 0;
+          const falta = Math.max(0, meta - saved);
+          const buf = Math.max(0, Number(it.bufferDays) || 0);
+          const cleanName = String(it.name || "Partida");
+          const isInternet = cleanName.toLowerCase().indexOf("internet") !== -1;
+          const descBase = "Meta: $" + meta.toFixed(2) + " | Apartado: $" + saved.toFixed(2) + " | Falta: $" + falta.toFixed(2) + " | Canal: " + String(it.channel || "Por definir");
+          const mode = it.alertMode || (it.freq === "Quincenal" ? "quincenal_15d" : (it.dueDay ? "mensual_corte" : "jueves_sem4"));
+
+          if (mode === "quincenal_15d") {
+            const parts = String(it.anchorDate || "2027-01-28").split("-");
+            const baseDate = parts.length === 3
+              ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
+              : new Date(2027, 0, 28);
+            const perTurn = (meta / 2).toFixed(2);
+            for (let k = 0; k < 7; k++) {
+              const evDate = new Date(baseDate.getTime() + k * 15 * 86400000);
+              const ymd = fmtYmd(evDate);
+              pushEscalatedEvent(
+                "w4q-" + it.id + "-" + k,
+                ymd,
+                cleanName + " (Turno " + (k + 1) + " - $" + perTurn + ")",
+                descBase + " | Cadencia: cada 15 dias",
+                isInternet
+              );
+            }
+          } else if (mode === "jueves_sem4") {
+            const months = [
+              { y: 2027, m: 0 },
+              { y: 2027, m: 1 },
+              { y: 2027, m: 2 }
+            ];
+            months.forEach(function (ym, idx) {
+              const j4 = lastThursdayOfMonth(ym.y, ym.m);
+              const ymd = fmtYmd(j4);
+              const suffix = isInternet ? " (Pagar de una vez con cobro Sem 4)" : "";
+              pushEscalatedEvent(
+                "w4j-" + it.id + "-" + idx,
+                ymd,
+                "Jueves Sem 4 - " + cleanName + " ($" + meta.toFixed(2) + ")" + suffix,
+                descBase + " | Calculado automatico: ultimo jueves del mes (cobro Sem 4)",
+                isInternet
+              );
+            });
+          } else {
+            const dueDay = Number(it.dueDay) || 10;
+            const months = [
+              { y: 2027, m: 0 },
+              { y: 2027, m: 1 },
+              { y: 2027, m: 2 }
+            ];
+            months.forEach(function (ym, idx) {
+              const maxDay = new Date(ym.y, ym.m + 1, 0).getDate();
+              const corte = new Date(ym.y, ym.m, Math.min(dueDay, maxDay));
+              const colchon = new Date(corte.getTime() - buf * 86400000);
+              if (buf > 0) {
+                pushEscalatedEvent(
+                  "w4b-" + it.id + "-" + idx,
+                  fmtYmd(colchon),
+                  "Colchon apartar " + cleanName + " ($" + meta.toFixed(2) + ")",
+                  descBase + " | Corte real dia " + dueDay + " (aviso -" + buf + " dias)",
+                  false
+                );
+              }
+              pushEscalatedEvent(
+                "w4c-" + it.id + "-" + idx,
+                fmtYmd(corte),
+                (isInternet ? "Verificar activo " : "Corte / Pago ") + cleanName + " ($" + meta.toFixed(2) + ")",
+                descBase + " | Verificacion de corte mensual",
+                false
+              );
+            });
+          }
+        });
+
+        ["20270110", "20270210", "20270310"].forEach(function (ymd, idx) {
+          rawLines.push(
+            "BEGIN:VEVENT",
+            "UID:internet-verify-" + idx + "-v37@planfinanciero",
+            "DTSTAMP:20261227T180000Z",
+            "DTSTART:" + vetToUtc(ymd, "090000"),
+            "DTEND:" + vetToUtc(ymd, "093000"),
+            "SUMMARY:" + escIcs("Verificar Internet activo (corte dia 10)"),
+            "DESCRIPTION:" + escIcs("Confirmar que el pago hecho en el jueves de Semana 4 quedo aplicado."),
+            "END:VEVENT"
+          );
+        });
+
+        rawLines.push("END:VCALENDAR");
+        const icsFinal = rawLines.map(foldLine).join("\r\n") + "\r\n";
+
+        try {
+          const blob = new Blob([icsFinal], { type: "text/calendar;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "alertas-plan-financiero-jhovanny.ics";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+          setStatus("Archivo .ics (RFC 5545 + UTC) descargado. Si Android pide app, elige Google Calendar o Importar desde Google Calendar web.");
+        } catch (err) {
+          setStatus("No se pudo descargar el .ics en este visor.");
+        }
+      }
+
+      /* Candado doble anti-scroll */
+      function toggleLock() {
+        state.locked = !state.locked;
+        saveState(state.locked ? "Barras bloqueadas." : "Barras desbloqueadas para editar.");
+        renderLock();
+      }
+
+      function renderLock() {
+        const btn = document.getElementById("lockBtn");
+        const card = document.getElementById("slidersCard");
+        ["sKids", "sW1", "sW2", "sW3", "sW4"].forEach(function (id) {
+          const el = document.getElementById(id);
+          if (el) el.disabled = state.locked;
+        });
+        if (card) card.classList.toggle("sliders-unlocked", !state.locked);
+        if (btn) {
+          btn.textContent = state.locked ? "🔒 Barras bloqueadas (anti-scroll)" : "🔓 Barras desbloqueadas (editar)";
+          btn.className = state.locked ? "locked" : "unlocked";
+        }
+      }
+
+      /* Bloques */
+      function resetBlocks() {
+        state.blocks = { kids: 180, w1: 210, w2: 210, w3: 210, w4: 210 };
+        state.w4Items = cloneDefault().w4Items;
+        saveState("Bloques y gastos de Semana 4 restaurados a base ($1,020).");
+        renderAll();
+      }
+
+      function syncBlocks() {
+        if (state.locked) return;
+        state.blocks = {
+          kids: Number(document.getElementById("sKids").value),
+          w1: Number(document.getElementById("sW1").value),
+          w2: Number(document.getElementById("sW2").value),
+          w3: Number(document.getElementById("sW3").value),
+          w4: Number(document.getElementById("sW4").value)
+        };
+        saveState();
+        renderBlocks();
+        renderTutor();
+        renderFicha();
+        renderReminders();
+      }
+
+      function saveImp() {
+        state.impulsos = [
+          document.getElementById("imp1").checked,
+          document.getElementById("imp2").checked,
+          document.getElementById("imp3").checked
+        ];
+        saveState("Check anti-impulsos actualizado.");
+      }
+
+      function renderBlocks() {
+        const b = state.blocks;
+        document.getElementById("sKids").value = b.kids;
+        document.getElementById("sW1").value = b.w1;
+        document.getElementById("sW2").value = b.w2;
+        document.getElementById("sW3").value = b.w3;
+        document.getElementById("sW4").value = b.w4;
+
+        document.getElementById("vKids").textContent = "$" + b.kids;
+        document.getElementById("vW1").textContent = "$" + b.w1;
+        document.getElementById("vW2").textContent = "$" + b.w2;
+        document.getElementById("vW3").textContent = "$" + b.w3;
+        document.getElementById("vW4").textContent = "$" + b.w4;
+
+        const total = b.kids + b.w1 + b.w2 + b.w3 + b.w4;
+        const diff = state.income - total;
+        document.getElementById("kpiIncome").textContent = "$" + Number(state.income).toLocaleString();
+        document.getElementById("kpiTotal").textContent = "$" + total.toLocaleString();
+        const kpiDiff = document.getElementById("kpiDiff");
+        kpiDiff.textContent = (diff >= 0 ? "$" : "-$") + Math.abs(diff).toLocaleString();
+        kpiDiff.style.color = diff >= 0 ? "var(--ok)" : "var(--bad)";
+
+        document.getElementById("imp1").checked = Boolean(state.impulsos[0]);
+        document.getElementById("imp2").checked = Boolean(state.impulsos[1]);
+        document.getElementById("imp3").checked = Boolean(state.impulsos[2]);
+      }
+
+      /* Semana 4 CRUD + Apartados por Canal + Recálculo en Cascada */
+      function addW4Item() {
+        const nameEl = document.getElementById("w4Name");
+        const amtEl = document.getElementById("w4Amount");
+        const modeEl = document.getElementById("w4AlertMode");
+        const chEl = document.getElementById("w4Channel");
+        const dueEl = document.getElementById("w4DueDay");
+        const bufEl = document.getElementById("w4Buffer");
+        const ancEl = document.getElementById("w4Anchor");
+        const name = nameEl.value.trim();
+        const amount = parseFloat(amtEl.value);
+        if (!name || Number.isNaN(amount) || amount < 0) {
+          setStatus("Completa partida y meta USD válida para Semana 4.");
+          return;
+        }
+        const alertMode = modeEl ? modeEl.value : "jueves_sem4";
+        const freq = alertMode === "quincenal_15d" ? "Quincenal" : "Mensual";
+        const dueDay = alertMode === "mensual_corte" ? Math.max(0, Math.min(31, parseInt(dueEl.value, 10) || 0)) : 0;
+        const bufferDays = alertMode === "mensual_corte" ? Math.max(0, Math.min(20, parseInt(bufEl.value, 10) || 0)) : 0;
+        const anchorDate = alertMode === "quincenal_15d" ? (ancEl.value || "2027-01-28") : "";
+        state.w4Items.push({
+          id: Date.now(),
+          name: name,
+          amount: amount,
+          freq: freq,
+          alertMode: alertMode,
+          channel: chEl.value || "Mixto / Por definir",
+          saved: 0,
+          dueDay: dueDay,
+          bufferDays: bufferDays,
+          anchorDate: anchorDate
+        });
+        nameEl.value = ""; amtEl.value = ""; dueEl.value = ""; bufEl.value = ""; ancEl.value = "";
+        saveState("Partida agregada con modo de alerta automático. Se incluirá al exportar .ics.");
+        renderAll();
+      }
+
+      function setW4Saved(id) {
+        const item = state.w4Items.find(function (x) { return x.id === id; });
+        if (!item) return;
+        const val = window.prompt(
+          "¿Cuánto llevas apartado REALMENTE para \"" + item.name + "\" (Meta: $" + Number(item.amount).toFixed(2) + " · Canal: " + item.channel + ")?",
+          String(item.saved || 0)
+        );
+        if (val === null) return;
+        const num = parseFloat(val);
+        if (Number.isNaN(num) || num < 0) { setStatus("Monto apartado inválido."); return; }
+        item.saved = Math.min(Number(item.amount), num);
+        saveState("Cumplimiento actualizado para " + item.name + ".");
+        renderAll();
+      }
+
+      function toggleW4Done(id) {
+        const item = state.w4Items.find(function (x) { return x.id === id; });
+        if (!item) return;
+        item.saved = (Number(item.saved) >= Number(item.amount)) ? 0 : Number(item.amount);
+        saveState(item.saved >= item.amount ? "Marcado como CUMPLIDO: " + item.name : "Marcado como PENDIENTE: " + item.name);
+        renderAll();
+      }
+
+      function editW4Item(id) {
+        const item = state.w4Items.find(function (x) { return x.id === id; });
+        if (!item) return;
+        const newName = window.prompt("Nuevo concepto:", item.name);
+        if (newName === null) return;
+        const cleanName = newName.trim();
+        if (!cleanName) { setStatus("El concepto no puede quedar vacío."); return; }
+        const newAmtRaw = window.prompt("Nueva meta USD:", String(item.amount));
+        if (newAmtRaw === null) return;
+        const newAmt = parseFloat(newAmtRaw);
+        if (Number.isNaN(newAmt) || newAmt < 0) { setStatus("Monto USD inválido."); return; }
+        const newCh = window.prompt("Canal (Electrónico / Pago Móvil, Bolívares efectivo, Divisas efectivo):", item.channel || "Mixto / Por definir");
+        const modePrompt = window.prompt(
+          "Modo de alerta:\n1 = Mensual — Jueves Sem 4 (auto, ej: aceite/gasolina/afeitadas)\n2 = Mensual — Día de corte + colchón (ej: internet día 10)\n3 = Quincenal — Cada 15 días (con fecha ancla)",
+          item.alertMode === "mensual_corte" ? "2" : (item.alertMode === "quincenal_15d" ? "3" : "1")
+        );
+        const modeVal = modePrompt === null ? (item.alertMode || "jueves_sem4") : modePrompt.trim();
+        let nextMode = item.alertMode || "jueves_sem4";
+        if (modeVal === "1" || modeVal === "jueves_sem4") nextMode = "jueves_sem4";
+        else if (modeVal === "2" || modeVal === "mensual_corte") nextMode = "mensual_corte";
+        else if (modeVal === "3" || modeVal === "quincenal_15d") nextMode = "quincenal_15d";
+
+        item.name = cleanName;
+        item.amount = newAmt;
+        if (newCh !== null && newCh.trim()) item.channel = newCh.trim();
+        item.alertMode = nextMode;
+        item.freq = nextMode === "quincenal_15d" ? "Quincenal" : "Mensual";
+
+        if (nextMode === "mensual_corte") {
+          const newDue = window.prompt("Día de corte del mes (1-31, ej: 10 para internet):", String(item.dueDay || 10));
+          const newBuf = window.prompt("Días de colchón antes del corte (ej: 5):", String(item.bufferDays || 5));
+          if (newDue !== null) item.dueDay = Math.max(1, Math.min(31, parseInt(newDue, 10) || 10));
+          if (newBuf !== null) item.bufferDays = Math.max(0, Math.min(20, parseInt(newBuf, 10) || 0));
+          item.anchorDate = "";
+        } else if (nextMode === "quincenal_15d") {
+          const newAnc = window.prompt("Fecha ancla YYYY-MM-DD (cada 15 días):", String(item.anchorDate || "2027-01-28"));
+          if (newAnc !== null && newAnc.trim()) item.anchorDate = newAnc.trim();
+          item.dueDay = 0;
+          item.bufferDays = 0;
+        } else {
+          item.dueDay = 0;
+          item.bufferDays = 0;
+        }
+
+        item.saved = Math.min(newAmt, Number(item.saved) || 0);
+        saveState("Partida actualizada (" + (nextMode === "jueves_sem4" ? "Jueves Sem 4 auto" : nextMode === "mensual_corte" ? "Corte día " + item.dueDay : "Quincenal c/15d") + ").");
+        renderAll();
+      }
+
+      function deleteW4Item(id) {
+        state.w4Items = state.w4Items.filter(function (x) { return x.id !== id; });
+        saveState("Partida eliminada de Semana 4.");
+        renderAll();
+      }
+
+      function renderW4() {
+        const items = state.w4Items || [];
+        const blockBudget = Number(state.blocks.w4) || 0;
+        let plannedOps = 0;
+        let sumSaved = 0;
+        const missingList = [];
+
+        // Primero calculamos los gastos reales (excluyendo "Por asignar")
+        items.forEach(function (it) {
+          const isFree = String(it.name || "").toLowerCase().indexOf("por asignar") !== -1;
+          if (!isFree) {
+            const meta = Number(it.amount) || 0;
+            const saved = Math.max(0, Math.min(meta, Number(it.saved) || 0));
+            plannedOps += meta;
+            sumSaved += saved;
+            if (saved < meta - 0.01) {
+              missingList.push({ name: it.name, falta: meta - saved, channel: it.channel });
+            }
+          }
+        });
+
+        const freePoolActual = Math.max(0, blockBudget - plannedOps);
+
+        const rowsHtml = items.map(function (it) {
+          const isFree = String(it.name || "").toLowerCase().indexOf("por asignar") !== -1;
+          if (isFree) {
+            return (
+              "<tr style='background:rgba(56,189,248,0.06);'>" +
+              "<td>" +
+                "<strong>" + esc(it.name) + "</strong>" +
+                '<div><span class="ch-pill">Saldo libre (no es gasto)</span><span class="ch-pill">' + esc(it.channel || "Mixto") + "</span></div>" +
+              "</td>" +
+              '<td class="text-right" style="color:var(--accent);"><strong>$' + freePoolActual.toFixed(2) + "</strong></td>" +
+              '<td class="text-right sub">—</td>' +
+              '<td><span class="badge st-ok">Libre</span></td>' +
+              '<td class="text-right" style="white-space:nowrap;">' +
+                '<span class="sub" style="font-size:0.75rem;">Auto</span>' +
+              "</td>" +
+              "</tr>"
+            );
+          }
+
+          const meta = Number(it.amount) || 0;
+          const saved = Math.max(0, Math.min(meta, Number(it.saved) || 0));
+          const pct = meta > 0 ? Math.min(100, Math.round((saved / meta) * 100)) : 100;
+          let stClass = "st-pend";
+          let stLabel = "Pendiente";
+          let fillCol = "#ef4444";
+          if (saved >= meta - 0.01) {
+            stClass = "st-ok"; stLabel = "Cumplido"; fillCol = "#22c55e";
+          } else if (saved > 0) {
+            stClass = "st-part"; stLabel = "Parcial (" + pct + "%)"; fillCol = "#f59e0b";
+          }
+
+          return (
+            "<tr>" +
+            "<td>" +
+              "<strong>" + esc(it.name) + "</strong>" +
+              '<div><span class="ch-pill">' + esc(it.freq || "Mensual") + '</span><span class="ch-pill">' + esc(it.channel || "Mixto") + "</span>" +
+              (it.alertMode === "mensual_corte" && it.dueDay ? '<span class="ch-pill">Corte día ' + it.dueDay + (it.bufferDays ? ' · colchón -' + it.bufferDays + 'd' : '') + "</span>" : "") +
+              (it.alertMode === "jueves_sem4" ? '<span class="ch-pill">Auto: Jueves Sem 4</span>' : "") +
+              (it.alertMode === "quincenal_15d" ? '<span class="ch-pill">c/15d · ' + esc(it.anchorDate || "2027-01-28") + "</span>" : "") +
+              "</div>" +
+              '<div class="w4-prog"><div class="w4-prog-fill" style="width:' + pct + '%; background:' + fillCol + ';"></div></div>' +
+            "</td>" +
+            '<td class="text-right">$' + meta.toFixed(2) + "</td>" +
+            '<td class="text-right"><strong>$' + saved.toFixed(2) + "</strong></td>" +
+            '<td><span class="badge ' + stClass + '">' + stLabel + "</span></td>" +
+            '<td class="text-right" style="white-space:nowrap;">' +
+              '<button type="button" style="padding:5px 8px; margin-right:3px; font-size:0.78rem;" data-done-w4="' + it.id + '" title="Marcar cumplido/pendiente">✓</button>' +
+              '<button type="button" style="padding:5px 8px; margin-right:3px; font-size:0.78rem;" data-saved-w4="' + it.id + '">Abonar</button>' +
+              '<button type="button" style="padding:5px 8px; margin-right:3px; font-size:0.78rem;" data-edit-w4="' + it.id + '">Editar</button>' +
+              '<button type="button" class="del-btn" style="padding:5px 8px; font-size:0.78rem;" data-del-w4="' + it.id + '">✕</button>' +
+            "</td>" +
+            "</tr>"
+          );
+        }).join("");
+
+        const totalRow =
+          "<tr>" +
+          "<th>Gastos planificados (sin 'Por asignar')</th>" +
+          '<th class="text-right">$' + plannedOps.toFixed(2) + "</th>" +
+          '<th class="text-right">$' + sumSaved.toFixed(2) + "</th>" +
+          '<th colspan="2" class="text-right sub">Libre real: $' + freePoolActual.toFixed(2) + " / $" + blockBudget.toFixed(0) + "</th>" +
+          "</tr>";
+        document.getElementById("w4Body").innerHTML = rowsHtml + totalRow;
+
+        const cascadeBox = document.getElementById("w4CascadeBox");
+        const remainingToSave = Math.max(0, plannedOps - sumSaved);
+        const leftFromBlock = Math.max(0, blockBudget - sumSaved);
+
+        if (plannedOps > blockBudget) {
+          cascadeBox.style.display = "block";
+          cascadeBox.className = "alert-box red";
+          cascadeBox.innerHTML =
+            "⚠️ <strong>Te pasas del bloque Semana 4 por $" + (plannedOps - blockBudget).toFixed(2) + ".</strong> " +
+            "Gastos reales: <strong>$" + plannedOps.toFixed(2) + "</strong> vs bloque <strong>$" + blockBudget.toFixed(2) + "</strong>.";
+        } else if (missingList.length === 0 && plannedOps > 0) {
+          cascadeBox.style.display = "block";
+          cascadeBox.className = "alert-box green";
+          cascadeBox.innerHTML =
+            "✅ <strong>Todas tus partidas planificadas ($" + plannedOps.toFixed(2) + ") están cubiertas.</strong> " +
+            "Te quedan <strong>$" + freePoolActual.toFixed(2) + "</strong> libres del bloque de $" + blockBudget.toFixed(2) + ".";
+        } else {
+          cascadeBox.style.display = "block";
+          cascadeBox.className = "alert-box info";
+          cascadeBox.innerHTML =
+            "<strong>Resumen Semana 4 (Bloque: $" + blockBudget.toFixed(2) + ")</strong><br/>" +
+            "• Gastos reales planificados: <strong>$" + plannedOps.toFixed(2) + "</strong><br/>" +
+            "• Ya apartado / marcado: <strong>$" + sumSaved.toFixed(2) + "</strong><br/>" +
+            "• Libre real (no es gasto): <strong>$" + freePoolActual.toFixed(2) + "</strong>" +
+            (remainingToSave > 0 ? "<br/>• Pendiente por marcar como apartado: <strong>$" + remainingToSave.toFixed(2) + "</strong> (restante total del bloque: $" + leftFromBlock.toFixed(2) + ")." : "");
+        }
+
+        const diff = blockBudget - plannedOps;
+        const note = document.getElementById("w4Note");
+        if (Math.abs(diff) < 0.01) {
+          note.textContent = "Cuadra exacto con el bloque Semana 4 ($" + plannedOps.toFixed(2) + ").";
+        } else if (diff > 0) {
+          note.textContent = "Te quedan $" + diff.toFixed(2) + " libres dentro del bloque Semana 4 (sin contar 'Por asignar' como gasto).";
+        } else {
+          note.textContent = "Te pasas por $" + Math.abs(diff).toFixed(2) + " del bloque Semana 4. Sube la barra o ajusta una partida.";
+        }
+      }
+
+            /* Deudas */
+      function addDebt() {
+        const nameEl = document.getElementById("dName");
+        const amountEl = document.getElementById("dAmount");
+        const rateNumEl = document.getElementById("dRateNum");
+        const rateEl = document.getElementById("dRate");
+        const methodEl = document.getElementById("dMethod");
+        const prioEl = document.getElementById("dPrio");
+
+        const name = nameEl.value.trim();
+        const amount = parseFloat(amountEl.value);
+        const monthlyRate = Math.max(0, parseFloat(rateNumEl.value) || 0);
+        if (!name || Number.isNaN(amount) || amount <= 0) {
+          setStatus("Completa acreedor y monto USD mayor a 0.");
+          return;
+        }
+        state.debts.push({
+          id: Date.now(),
+          name: name,
+          amount: amount,
+          monthlyRate: monthlyRate,
+          rate: rateEl.value.trim() || (monthlyRate > 0 ? "Mensual" : "Sin interés"),
+          method: methodEl.value,
+          prio: Number(prioEl.value)
+        });
+        nameEl.value = "";
+        amountEl.value = "";
+        rateNumEl.value = "";
+        rateEl.value = "";
+        saveState("Deuda agregada. Proyector IA actualizado.");
+        renderAll();
+      }
+
+      function deleteDebt(id) {
+        state.debts = state.debts.filter(function (d) { return d.id !== id; });
+        saveState("Deuda eliminada. Proyector IA actualizado.");
+        renderAll();
+      }
+
+      function cleanRateDetail(rawRate, monthlyRate) {
+        let s = String(rawRate || "").trim();
+        if (!s || s === "—") {
+          return (Number(monthlyRate) || 0) > 0 ? "Mensual" : "Sin interés";
+        }
+        // Extraer corte si existe (ej: "corte día 19" / "día 30")
+        const corteMatch = s.match(/\(?corte\s+d[ií]a\s*\d{1,2}\)?/i);
+        // Quitar prefijos redundantes de porcentaje ("30% mensual", "30% c/30 días", "0% interés", etc.)
+        s = s.replace(/^\s*\d+(?:\.\d+)?\s*%\s*(?:mensual|c\/\d+\s*d[ií]as|inter[eé]s)?\s*/i, "").trim();
+        s = s.replace(/^\(|\)$/g, "").trim();
+        if (!s || /^0\s*%\s*inter[eé]s$/i.test(s)) {
+          return (Number(monthlyRate) || 0) > 0 ? "Mensual" : "Sin interés";
+        }
+        if (/^corte\s+d[ií]a\s*\d{1,2}$/i.test(s)) {
+          return s.charAt(0).toUpperCase() + s.slice(1);
+        }
+        if (corteMatch && s.toLowerCase().indexOf("corte") === -1) {
+          return corteMatch[0].replace(/^\(|\)$/g, "");
+        }
+        return s;
+      }
+
+      function renderDebts() {
+        const sorted = state.debts.slice().sort(function (a, b) {
+          return a.prio - b.prio || (b.monthlyRate - a.monthlyRate) || (b.amount - a.amount);
+        });
+        document.getElementById("debtBody").innerHTML = sorted.map(function (d) {
+          const badgeClass = d.prio === 1 ? "b-high" : (d.prio === 2 ? "b-mid" : "b-low");
+          const detail = cleanRateDetail(d.rate, d.monthlyRate);
+          return (
+            "<tr>" +
+            "<td>" + esc(d.name) + "</td>" +
+            '<td class="text-right">$' + Number(d.amount).toFixed(2) + "</td>" +
+            '<td class="text-right">' + Number(d.monthlyRate || 0).toFixed(1) + "%</td>" +
+            "<td>" + esc(detail) + "</td>" +
+            "<td>" + esc(d.method) + "</td>" +
+            '<td><span class="badge ' + badgeClass + '">P' + d.prio + "</span></td>" +
+            '<td class="text-right"><button type="button" class="del-btn" data-del-debt="' + d.id + '">✕</button></td>' +
+            "</tr>"
+          );
+        }).join("");
+
+        const sum = state.debts.reduce(function (acc, item) { return acc + (Number(item.amount) || 0); }, 0);
+        document.getElementById("debtSummary").textContent =
+          "Capital total: $" + sum.toFixed(2) + " · Prioridad 1 (Michael cortes días 19 y 30 en divisas) antes que Sr. Toño ($60 sin interés en Bs).";
+      }
+
+            /* Brecha BCV (con filtro trimestral real) */
+      function populateFxDestOptions() {
+        const sel = document.getElementById("fxDest");
+        const customEl = document.getElementById("fxDestCustom");
+        if (!sel) return;
+        const prevVal = sel.value;
+        const debtOpts = (state.debts || []).map(function (d) {
+          return '<option value="debt:' + d.id + '">' + esc(d.name) + " ($" + Number(d.amount).toFixed(2) + " · " + Number(d.monthlyRate || 0) + "%)</option>";
+        }).join("");
+        const extraOpts = [
+          '<option value="cat:Otro">Otro motivo (escribir manual)</option>'
+        ].join("");
+        sel.innerHTML = '<option value="">— Selecciona deuda o motivo —</option>' + debtOpts + extraOpts;
+        if (prevVal) sel.value = prevVal;
+        if (customEl) customEl.style.display = (sel.value === "cat:Otro") ? "block" : "none";
+      }
+
+      function addFx() {
+        const dateEl = document.getElementById("fxDate");
+        const destEl = document.getElementById("fxDest");
+        const customEl = document.getElementById("fxDestCustom");
+        const bsEl = document.getElementById("fxBs");
+        const bcvEl = document.getElementById("fxBcv");
+        const buyEl = document.getElementById("fxBuy");
+        const usdEl = document.getElementById("fxUsd");
+        const paidEl = document.getElementById("fxPaid");
+
+        const bs = parseFloat(bsEl.value);
+        const bcv = parseFloat(bcvEl.value);
+        const buy = parseFloat(buyEl.value) || 0;
+        let usd = parseFloat(usdEl.value);
+        if (Number.isNaN(usd) && !Number.isNaN(bs) && buy > 0) {
+          usd = Number((bs / buy).toFixed(2));
+        }
+        if (Number.isNaN(bs) || Number.isNaN(bcv) || bcv <= 0 || Number.isNaN(usd)) {
+          setStatus("Completa Bs entregados, tasa BCV válida y USD recibidos (o tasa de compra real).");
+          return;
+        }
+        const paidRaw = paidEl ? parseFloat(paidEl.value) : NaN;
+        const payAmt = (!Number.isNaN(paidRaw) && paidRaw >= 0) ? paidRaw : usd;
+        const selVal = destEl ? destEl.value : "";
+        let debtId = null;
+        let destLabel = "Divisa";
+        if (selVal.indexOf("debt:") === 0) {
+          debtId = Number(selVal.replace("debt:", ""));
+          const found = (state.debts || []).find(function (d) { return d.id === debtId; });
+          destLabel = found ? found.name : "Deuda";
+        } else if (selVal === "cat:Otro") {
+          destLabel = (customEl && customEl.value.trim()) ? customEl.value.trim() : "Otro motivo";
+        } else if (selVal.indexOf("cat:") === 0) {
+          destLabel = selVal.replace("cat:", "");
+        }
+
+        const deductEl = document.getElementById("fxDeductDebt");
+        const payType = "auto";
+        const shouldDeduct = Boolean(deductEl && deductEl.checked && debtId !== null);
+        let deductedAmt = 0;
+        let beforeCapSnap = 0;
+        let beforeUnpaidSnap = 0;
+        let interestCovered = 0;
+        let interestShortfall = 0;
+        let penaltyAdded = 0;
+
+        if (shouldDeduct) {
+          const targetDebt = (state.debts || []).find(function (d) { return d.id === debtId; });
+          if (targetDebt) {
+            const rate = (Number(targetDebt.monthlyRate) || 0) / 100;
+            const beforeCap = Math.max(0, Number(targetDebt.amount) || 0);
+            const prevUnpaid = Math.max(0, Number(targetDebt.unpaidInterest) || 0);
+            beforeCapSnap = beforeCap;
+            beforeUnpaidSnap = prevUnpaid;
+            const cycleInterest = beforeCap * rate;
+            const totalInterestDue = prevUnpaid + cycleInterest;
+
+            if (payAmt <= 0) {
+              interestCovered = 0;
+              interestShortfall = totalInterestDue;
+              deductedAmt = 0;
+            } else if (payAmt < totalInterestDue - 0.01) {
+              interestCovered = payAmt;
+              interestShortfall = totalInterestDue - payAmt;
+              targetDebt.amount = Number((beforeCap + interestShortfall).toFixed(2));
+              targetDebt.unpaidInterest = 0;
+              deductedAmt = 0;
+              penaltyAdded = interestShortfall;
+            } else if (Math.abs(payAmt - totalInterestDue) <= 0.01) {
+              interestCovered = totalInterestDue;
+              interestShortfall = 0;
+              targetDebt.unpaidInterest = 0;
+              deductedAmt = 0;
+            } else {
+              interestCovered = totalInterestDue;
+              interestShortfall = 0;
+              const leftForCap = Math.max(0, payAmt - totalInterestDue);
+              const afterCap = Math.max(0, beforeCap - leftForCap);
+              deductedAmt = beforeCap - afterCap;
+              targetDebt.amount = Number(afterCap.toFixed(2));
+              targetDebt.unpaidInterest = 0;
+            }
+          }
+        }
+        const lossUsd = Math.max(0, (bs / bcv) - usd);
+        state.fx.unshift({
+          id: Date.now(),
+          date: dateEl.value || "2027-01-19",
+          debtId: debtId,
+          dest: destLabel,
+          bs: bs,
+          bcv: bcv,
+          buy: buy,
+          usd: usd,
+          paidUsd: payAmt,
+          lossUsd: lossUsd,
+          deductedUsd: deductedAmt,
+          beforeCapital: beforeCapSnap,
+          beforeUnpaidInterest: beforeUnpaidSnap,
+          payType: payType,
+          interestCovered: interestCovered,
+          interestShortfall: interestShortfall,
+          penaltyAdded: penaltyAdded
+        });
+        if (destEl) destEl.value = "";
+        if (customEl) { customEl.value = ""; customEl.style.display = "none"; }
+        if (deductEl) deductEl.checked = false;
+        bsEl.value = ""; bcvEl.value = ""; buyEl.value = ""; usdEl.value = ""; if (paidEl) paidEl.value = "";
+        let statusMsg = "Compra registrada en bitácora BCV vinculada a " + destLabel + ".";
+        if (shouldDeduct && debtId !== null) {
+          statusMsg = "Pago aplicado a " + destLabel + ": cubrió $" + interestCovered.toFixed(2) +
+            " de interés, bajó $" + deductedAmt.toFixed(2) + " de capital" +
+            (interestShortfall > 0 ? (" y generó $" + penaltyAdded.toFixed(2) + " de recargo por faltante ($" + interestShortfall.toFixed(2) + ").") : ".");
+        }
+        saveState(statusMsg);
+        renderAll();
+      }
+
+      function deleteFx(id) {
+        const entry = (state.fx || []).find(function (x) { return x.id === id; });
+        state.fx = state.fx.filter(function (x) { return x.id !== id; });
+        if (entry && entry.debtId != null && (Number(entry.deductedUsd) > 0 || Number(entry.interestCovered) > 0 || Number(entry.penaltyAdded) > 0 || entry.beforeCapital !== undefined)) {
+          const debt = (state.debts || []).find(function (d) { return d.id === entry.debtId; });
+          if (debt) {
+            const restore = window.confirm(
+              "Este abono modificó " + debt.name + " (capital -" + Number(entry.deductedUsd || 0).toFixed(2) +
+              ", recargo +" + Number(entry.penaltyAdded || 0).toFixed(2) +
+              "). ¿Revertir capital y recargos de este abono?"
+            );
+            if (restore) {
+              if (entry.beforeCapital !== undefined) {
+                debt.amount = Number(entry.beforeCapital);
+              } else if (Number(entry.deductedUsd) > 0) {
+                debt.amount = Number(((Number(debt.amount) || 0) + Number(entry.deductedUsd)).toFixed(2));
+              }
+              if (entry.beforeUnpaidInterest !== undefined) {
+                debt.unpaidInterest = Number(entry.beforeUnpaidInterest);
+              } else {
+                const netIntChange = (Number(entry.interestShortfall) || 0) + (Number(entry.penaltyAdded) || 0) - (Number(entry.interestCovered) || 0);
+                debt.unpaidInterest = Math.max(0, Number(((Number(debt.unpaidInterest) || 0) - netIntChange).toFixed(2)));
+              }
+              saveState("Abono eliminado y saldo/recargo revertidos en " + debt.name + ".");
+              renderAll();
+              return;
+            }
+          }
+        }
+        saveState("Registro eliminado.");
+        renderAll();
+      }
+
+      function getQuarterKey(dateStr) {
+        const parts = String(dateStr || "").split("-");
+        if (parts.length < 2) return "";
+        const y = parts[0];
+        const m = Number(parts[1]) || 1;
+        return y + "-Q" + Math.ceil(m / 3);
+      }
+
+      function renderFx() {
+        document.getElementById("fxBody").innerHTML = state.fx.map(function (x) {
+          return (
+            "<tr>" +
+            "<td>" + esc(x.date) + "</td>" +
+            "<td>" + esc(x.dest) + (Number(x.deductedUsd) > 0 ? ' <span class="pill">-$' + Number(x.deductedUsd).toFixed(2) + "</span>" : "") + "</td>" +
+            '<td class="text-right">' + Number(x.bs).toFixed(2) + "</td>" +
+            "<td>" + Number(x.bcv).toFixed(2) + " / " + (x.buy ? Number(x.buy).toFixed(2) : "—") + "</td>" +
+            '<td class="text-right">$' + Number(x.usd).toFixed(2) + "</td>" +
+            '<td class="text-right">$' + Number(x.lossUsd).toFixed(2) + "</td>" +
+            '<td class="text-right"><button type="button" class="del-btn" data-del-fx="' + x.id + '">✕</button></td>' +
+            "</tr>"
+          );
+        }).join("");
+
+        const latestDate = state.fx.length ? String(state.fx[0].date) : "";
+        const latestMonth = latestDate.slice(0, 7);
+        const latestQ = getQuarterKey(latestDate);
+
+        const monthLoss = state.fx
+          .filter(function (x) { return String(x.date).slice(0, 7) === latestMonth; })
+          .reduce(function (acc, item) { return acc + (Number(item.lossUsd) || 0); }, 0);
+        const quarterLoss = state.fx
+          .filter(function (x) { return getQuarterKey(x.date) === latestQ; })
+          .reduce(function (acc, item) { return acc + (Number(item.lossUsd) || 0); }, 0);
+
+        document.getElementById("fxMonth").textContent = "$" + monthLoss.toFixed(2);
+        document.getElementById("fxQuarter").textContent = "$" + quarterLoss.toFixed(2);
+        document.getElementById("fxCount").textContent = String(state.fx.length);
+        renderFxDebtImpact();
+        updateFxPreview();
+      }
+
+      function renderFxDebtImpact() {
+        const tbody = document.getElementById("fxDebtImpactBody");
+        if (!tbody) return;
+        const debts = state.debts || [];
+        const fxList = state.fx || [];
+        if (!debts.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="sub">No hay deudas registradas.</td></tr>';
+          return;
+        }
+        const debtBudget = (state.blocks.w2 || 0) + (state.blocks.w3 || 0);
+        const activeCount = debts.filter(function (d) { return (Number(d.amount) || 0) > 0.01; }).length || 1;
+        const sharePerDebt = debtBudget / activeCount;
+
+        tbody.innerHTML = debts.map(function (d) {
+          const paidFx = fxList
+            .filter(function (x) {
+              return (x.debtId != null && Number(x.debtId) === Number(d.id)) ||
+                String(x.dest || "").trim().toLowerCase() === String(d.name || "").trim().toLowerCase();
+            })
+            .reduce(function (acc, x) { return acc + (Number(x.usd) || 0); }, 0);
+
+          const bal = Math.max(0, Number(d.amount) || 0);
+          const unpaidInt = Math.max(0, Number(d.unpaidInterest) || 0);
+          const rate = (Number(d.monthlyRate) || 0) / 100;
+          const nextInt = (bal * rate) + unpaidInt;
+          const nextPay = (bal + unpaidInt) <= 0.01 ? 0 : Math.min(bal + nextInt, Math.max(nextInt, sharePerDebt));
+          const afterNext = Math.max(0, bal + nextInt - nextPay);
+
+          let statusBadge = '<span class="badge b-mid">ACTIVA</span>';
+          if ((bal + unpaidInt) <= 0.01) {
+            statusBadge = '<span class="badge b-low">SALDADA</span>';
+          } else if (unpaidInt > 0.01) {
+            statusBadge = '<span class="badge b-high">CON RECARGO (+$' + unpaidInt.toFixed(2) + ')</span>';
+          } else if (afterNext <= 0.01) {
+            statusBadge = '<span class="badge b-low">QUEDA LIBRE PRÓX. MES</span>';
+          } else if (d.prio === 1 || (Number(d.monthlyRate) || 0) >= 25) {
+            statusBadge = '<span class="badge b-high">PRIORIDAD ALTA</span>';
+          }
+
+          return (
+            "<tr>" +
+            "<td><strong>" + esc(d.name) + "</strong></td>" +
+            '<td class="text-right">$' + paidFx.toFixed(2) + "</td>" +
+            '<td class="text-right"><strong>$' + bal.toFixed(2) + "</strong></td>" +
+            '<td class="text-right" style="color:var(--warn);">$' + nextInt.toFixed(2) + "</td>" +
+            '<td class="text-right" style="color:var(--accent);">$' + nextPay.toFixed(2) + "</td>" +
+            "<td>" + statusBadge + "</td>" +
+            "</tr>"
+          );
+        }).join("");
+      }
+      function autoCalcFxUsd() {
+        const bs = parseFloat(document.getElementById("fxBs").value);
+        const buy = parseFloat(document.getElementById("fxBuy").value);
+        const usdEl = document.getElementById("fxUsd");
+        if (usdEl && !Number.isNaN(bs) && !Number.isNaN(buy) && buy > 0) {
+          usdEl.value = (bs / buy).toFixed(2);
+        }
+      }
+
+      function updateFxPreview() {
+        const prev = document.getElementById("fxLivePreview");
+        if (!prev) return;
+        const bs = parseFloat(document.getElementById("fxBs").value);
+        const bcv = parseFloat(document.getElementById("fxBcv").value);
+        const usd = parseFloat(document.getElementById("fxUsd").value);
+        const paidEl = document.getElementById("fxPaid");
+        const paidRaw = paidEl ? parseFloat(paidEl.value) : NaN;
+        const payAmt = (!Number.isNaN(paidRaw) && paidRaw >= 0) ? paidRaw : usd;
+        const destEl = document.getElementById("fxDest");
+        const selVal = destEl ? destEl.value : "";
+
+        let baseMsg = "Equivalente BCV: <strong>$0.00</strong> · Pérdida estimada: <strong>$0.00</strong>";
+        if (!Number.isNaN(bs) && !Number.isNaN(bcv) && bcv > 0) {
+          const eqUsd = bs / bcv;
+          const loss = Number.isNaN(usd) ? 0 : Math.max(0, eqUsd - usd);
+          baseMsg = "Equivalente BCV: <strong>$" + eqUsd.toFixed(2) + "</strong>" +
+            (Number.isNaN(usd) ? " · Escribe tasa compra o USD recibidos" : " · Pérdida estimada: <strong>$" + loss.toFixed(2) + "</strong>");
+        }
+
+        let cls = "alert-box info";
+        let debtMsg = "";
+        if (selVal.indexOf("debt:") === 0 && !Number.isNaN(payAmt)) {
+          const debtId = Number(selVal.replace("debt:", ""));
+          const d = (state.debts || []).find(function (x) { return x.id === debtId; });
+          if (d) {
+            const rate = (Number(d.monthlyRate) || 0) / 100;
+            const cap = Math.max(0, Number(d.amount) || 0);
+            const unpaid = Math.max(0, Number(d.unpaidInterest) || 0);
+            const intDue = unpaid + (cap * rate);
+            if (payAmt <= 0) {
+              cls = "alert-box amber";
+              debtMsg = "<br/>ℹ️ <strong>Sin abono:</strong> el monto es $0.00 (interés del ciclo: $" + intDue.toFixed(2) + ").";
+            } else if (payAmt < intDue - 0.01) {
+              const falta = intDue - payAmt;
+              const newCap = cap + falta;
+              cls = "alert-box red";
+              debtMsg = "<br/>⚠️ <strong>NO cubre los intereses ($" + intDue.toFixed(2) + "):</strong> faltan <strong>$" + falta.toFixed(2) + "</strong> que se sumarán al capital para el próximo mes (nuevo capital: <strong>$" + newCap.toFixed(2) + "</strong>).";
+            } else if (Math.abs(payAmt - intDue) <= 0.01) {
+              cls = "alert-box amber";
+              debtMsg = "<br/>✅ <strong>Solo intereses:</strong> cubre los $" + intDue.toFixed(2) + " del ciclo. Capital queda igual ($" + cap.toFixed(2) + ").";
+            } else {
+              const toCap = payAmt - intDue;
+              const newCap = Math.max(0, cap - toCap);
+              cls = "alert-box green";
+              debtMsg = "<br/>✅ <strong>Intereses + Capital (sobre $" + payAmt.toFixed(2) + "):</strong> cubre $" + intDue.toFixed(2) + " de interés y abona <strong>$" + toCap.toFixed(2) + "</strong> a capital (nuevo capital: <strong>$" + newCap.toFixed(2) + "</strong>).";
+            }
+          }
+        }
+        prev.className = cls;
+        prev.innerHTML = baseMsg + debtMsg;
+      }
+
+      /* Proyectos */
+      function addProj() {
+        const nameEl = document.getElementById("pName");
+        const amountEl = document.getElementById("pAmount");
+        const statusEl = document.getElementById("pStatus");
+        const noteEl = document.getElementById("pNote");
+        const name = nameEl.value.trim();
+        if (!name) { setStatus("Escribe el nombre del proyecto."); return; }
+        state.projects.push({
+          id: Date.now(),
+          name: name,
+          amount: parseFloat(amountEl.value) || 0,
+          status: statusEl.value,
+          note: noteEl.value.trim()
+        });
+        nameEl.value = ""; amountEl.value = ""; noteEl.value = "";
+        saveState("Proyecto agregado.");
+        renderProjects();
+        renderFicha();
+        renderReminders();
+      }
+
+      function deleteProj(id) {
+        state.projects = state.projects.filter(function (p) { return p.id !== id; });
+        saveState("Proyecto eliminado.");
+        renderProjects();
+        renderFicha();
+        renderReminders();
+      }
+
+      function renderProjects() {
+        document.getElementById("projBody").innerHTML = state.projects.map(function (p) {
+          return (
+            "<tr>" +
+            "<td>" + esc(p.name) + "</td>" +
+            '<td class="text-right">$' + Number(p.amount).toFixed(2) + "</td>" +
+            "<td>" + esc(p.status) + "</td>" +
+            "<td>" + esc(p.note || "—") + "</td>" +
+            '<td class="text-right"><button type="button" class="del-btn" data-del-proj="' + p.id + '">✕</button></td>' +
+            "</tr>"
+          );
+        }).join("");
+      }
+
+      /* Checklist */
+      function toggleChk(id) {
+        const item = state.checklist.find(function (x) { return x.id === id; });
+        if (!item) return;
+        item.checked = !item.checked;
+        saveState("Checklist actualizado.");
+        renderChecklist();
+      }
+
+      function addChk() {
+        const labelEl = document.getElementById("cLabel");
+        const catEl = document.getElementById("cCat");
+        const label = labelEl.value.trim();
+        if (!label) return;
+        state.checklist.push({ id: String(Date.now()), label: label, category: catEl.value, checked: false });
+        labelEl.value = "";
+        saveState("Tarea agregada.");
+        renderChecklist();
+      }
+
+      function renderChecklist() {
+        document.getElementById("chkList").innerHTML = state.checklist.map(function (c) {
+          const styleStr = c.checked ? "text-decoration:line-through;color:var(--muted);" : "";
+          return (
+            '<div class="chk-item">' +
+            '<input type="checkbox" data-chk="' + esc(c.id) + '" ' + (c.checked ? "checked" : "") + " />" +
+            '<div><span style="' + styleStr + '">' + esc(c.label) + '</span><span class="pill">' + esc(c.category) + "</span></div>" +
+            "</div>"
+          );
+        }).join("");
+      }
+
+      /* Ficha IA dinámica */
+      function renderFicha() {
+        const b = state.blocks;
+        const debtBudget = b.w2 + b.w3;
+        const bonusAmt = state.includeBonus ? 80 : 0;
+        const sim = simulatePayoff(state.debts, debtBudget, bonusAmt, state.strategy);
+        const totalDebt = state.debts.reduce(function (a, d) { return a + (Number(d.amount) || 0); }, 0);
+        const fxTotal = state.fx.reduce(function (a, x) { return a + (Number(x.lossUsd) || 0); }, 0);
+
+        const debtLines = state.debts.map(function (d) {
+          return "- " + d.name + ": $" + Number(d.amount).toFixed(2) + " (" + d.monthlyRate + "%/mes, " + d.method + ", P" + d.prio + ")";
+        }).join("\n");
+
+        document.getElementById("fichaText").textContent = [
+          "FICHA_IA_MI_PLAN_FINANCIERO_V37",
+          "Usuario: Jhovanny Alberto López Rengifo",
+          "Ingreso mensual base: $" + state.income + " | Cobro: Jueves | Pensión: días 22-23 | Bono $80 c/2 meses (días 3-4)",
+          "Bloques: Hijos $" + b.kids + " | Sem 1 $" + b.w1 + " | Sem 2 $" + b.w2 + " (100% deuda) | Sem 3 $" + b.w3 + " (100% deuda) | Sem 4 $" + b.w4,
+          "Estrategia Tutor IA: " + state.strategy.toUpperCase() + " | Bono $80 incluido: " + (state.includeBonus ? "Sí" : "No"),
+          "Proyección salida: " + (sim.ahogado ? "No baja (ajustar monto)" : sim.months + " mes(es)") + " | Interés est.: $" + sim.totalInterest.toFixed(2),
+          "Capital total deudas: $" + totalDebt.toFixed(2),
+          debtLines,
+          "Fuga cambiaria BCV acumulada: $" + fxTotal.toFixed(2)
+        ].join("\n");
+      }
+
+      function copyFicha() {
+        const text = document.getElementById("fichaText").textContent || "";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            setStatus("Ficha IA copiada al portapapeles.");
+          }).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+        function fallbackCopy() {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); setStatus("Ficha IA copiada al portapapeles."); }
+          catch (err) { setStatus("No se pudo copiar automáticamente."); }
+          document.body.removeChild(ta);
+        }
+      }
+
+      /* Exportar / Importar JSON */
+      function exportJSON() {
+        try {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "mi-plan-financiero-respaldo-v37.json";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+          setStatus("Respaldo JSON exportado: mi-plan-financiero-respaldo-v37.json");
+        } catch (err) {
+          setStatus("No se pudo descargar el JSON en este visor.");
+        }
+      }
+
+      function importJSON(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            const parsed = JSON.parse(reader.result);
+            state = sanitizeState(parsed);
+            saveState("Respaldo JSON importado y validado.");
+            renderAll();
+          } catch (err) {
+            setStatus("El archivo JSON seleccionado no es válido.");
+          }
+        };
+        reader.readAsText(file);
+        ev.target.value = "";
+      }
+
+
+
+      const DEFAULT_REMINDERS = [
+        {
+          id: 1,
+          title: "Cobro Jueves — Bloque Semanal",
+          type: "Apartar",
+          freq: "jueves",
+          day: 0,
+          time: "09:00",
+          repeat: 2,
+          action: "Separar en sobres/cuentas: Hijos $180, Sem 1 $210, Sem 2/3 100% deudas o Sem 4 $210. No gastar sin asignar.",
+          active: true
+        },
+        {
+          id: 2,
+          title: "Corte Michael #1 (30% - Divisas)",
+          debtMatch: "michael (deuda #1)",
+          type: "Pagar",
+          freq: "mensual",
+          day: 19,
+          time: "09:30",
+          repeat: 4,
+          action: "Entregar divisas del bloque Semana 2 para frenar recargo del 30%.",
+          active: true
+        },
+        {
+          id: 3,
+          title: "Pensión Hijos ($180 blindados)",
+          type: "Apartar",
+          freq: "mensual",
+          day: 22,
+          time: "10:00",
+          repeat: 3,
+          action: "Blindar $140 pensión + $40 extra antes de tocar cualquier deuda.",
+          active: true
+        },
+        {
+          id: 4,
+          title: "Corte Michael #2 (30% - Divisas)",
+          debtMatch: "michael (deuda #2)",
+          type: "Pagar",
+          freq: "mensual",
+          day: 30,
+          time: "09:30",
+          repeat: 4,
+          action: "Pagar con bloque Semana 3 en divisas.",
+          active: true
+        },
+        {
+          id: 5,
+          title: "Internet casa ($30)",
+          type: "Pagar",
+          freq: "mensual",
+          day: 10,
+          time: "11:00",
+          repeat: 3,
+          action: "PAGAR ADELANTADO el jueves de Semana 4 (aunque el corte sea el día 10); verificar activo el día 10.",
+          active: true
+        },
+        {
+          id: 6,
+          title: "Gasolina EK Xpress (Caucagua–Altamira)",
+          type: "Comprar",
+          freq: "jueves",
+          day: 0,
+          time: "07:30",
+          repeat: 2,
+          action: "En Semana 4 aparta los $50; cada jueves revisa consumo y reabastece según ruta.",
+          active: true
+        },
+        {
+          id: 7,
+          title: "Afeitadas (3 personas)",
+          type: "Comprar",
+          freq: "quincenal",
+          day: 0,
+          time: "16:00",
+          anchorDate: "2027-01-28",
+          repeat: 2,
+          action: "Retirar efectivo del fondo de afeitadas de Semana 4 (ancla jueves 28/01/2027).",
+          active: true
+        },
+        {
+          id: 8,
+          title: "Bono Bimestral $80",
+          type: "Pagar",
+          freq: "bimestral",
+          day: 3,
+          time: "10:30",
+          repeat: 3,
+          action: "Enviar directo a deuda P1 (30% interés) para acortar salida.",
+          active: true
+        }
+      ];
+
+      if (!Array.isArray(state.reminders)) {
+        state.reminders = JSON.parse(JSON.stringify(DEFAULT_REMINDERS));
+      }
+
+      function pad2(n) {
+        return String(n).padStart(2, "0");
+      }
+
+      function formatDateISO(d) {
+        return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+      }
+
+      function formatDateShort(d) {
+        const dias = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+        return dias[d.getDay()] + " " + pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear();
+      }
+
+      function formatDateMMDDYYYY(d) {
+        return pad2(d.getMonth() + 1) + "/" + pad2(d.getDate()) + "/" + d.getFullYear();
+      }
+
+      function getReminderAnchor(r) {
+        if (r && r.anchorDate) {
+          const parts = String(r.anchorDate).split("-");
+          if (parts.length === 3) {
+            const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            if (!Number.isNaN(d.getTime())) return d;
+          }
+        }
+        return new Date(2027, 0, 28);
+      }
+
+      function getNextOccurrences(r, count, fromDate) {
+        const base = fromDate ? new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate()) : new Date();
+        const out = [];
+        const freq = (r && r.freq) || "mensual";
+        const targetDay = Math.max(1, Math.min(31, Number(r && r.day) || 1));
+
+        if (freq === "jueves") {
+          const d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+          const diff = (4 - d.getDay() + 7) % 7;
+          d.setDate(d.getDate() + diff);
+          for (let i = 0; i < count; i++) {
+            out.push(new Date(d.getFullYear(), d.getMonth(), d.getDate() + i * 7));
+          }
+          return out;
+        }
+
+        if (freq === "quincenal") {
+          const anchor = getReminderAnchor(r);
+          const dayMs = 86400000;
+          let k = Math.ceil((base.getTime() - anchor.getTime()) / (15 * dayMs));
+          if (k < 0) k = 0;
+          while (out.length < count) {
+            const candidate = new Date(anchor.getTime() + k * 15 * dayMs);
+            if (candidate.getTime() >= base.getTime()) {
+              out.push(candidate);
+            }
+            k++;
+          }
+          return out;
+        }
+
+        if (freq === "bimestral") {
+          let y = base.getFullYear();
+          let m = base.getMonth();
+          let guard = 0;
+          while (out.length < count && guard < 36) {
+            const maxDay = new Date(y, m + 1, 0).getDate();
+            const d = new Date(y, m, Math.min(targetDay, maxDay));
+            const isBimonthly = (m % 2 === 0);
+            if (isBimonthly && d.getTime() >= base.getTime()) {
+              out.push(d);
+            }
+            m += 1;
+            if (m > 11) { m = 0; y += 1; }
+            guard++;
+          }
+          return out;
+        }
+
+        // mensual
+        let y = base.getFullYear();
+        let m = base.getMonth();
+        let guard = 0;
+        while (out.length < count && guard < 36) {
+          const maxDay = new Date(y, m + 1, 0).getDate();
+          const d = new Date(y, m, Math.min(targetDay, maxDay));
+          if (d.getTime() >= base.getTime()) {
+            out.push(d);
+          }
+          m += 1;
+          if (m > 11) { m = 0; y += 1; }
+          guard++;
+        }
+        return out;
+      }
+
+      function freqLabel(r) {
+        if (r.freq === "jueves") return "Cada jueves";
+        if (r.freq === "bimestral") return "Cada 2 meses (día " + (r.day || 3) + ")";
+        if (r.freq === "quincenal") return "Cada 15 días (ancla " + esc(r.anchorDate || "2027-01-28") + ")";
+        return "Día " + (r.day || 1) + " de cada mes";
+      }
+
+      function getUpcomingObligationsForThursday(thursdayDate, horizonDays) {
+        const horizon = horizonDays || 21;
+        const start = new Date(thursdayDate.getFullYear(), thursdayDate.getMonth(), thursdayDate.getDate());
+        const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + horizon);
+        const items = [];
+
+        // 1. Deudas activas con día de corte en su rate
+        (state.debts || []).forEach(function (d) {
+          const bal = (Number(d.amount) || 0) + (Number(d.unpaidInterest) || 0);
+          if (bal <= 0.01) return;
+          const mCorte = String(d.rate || "").match(/d[ií]a\s*(\d{1,2})/i);
+          if (!mCorte) return;
+          const dueDay = Number(mCorte[1]);
+          for (let mOff = 0; mOff <= 1; mOff++) {
+            const y = start.getFullYear();
+            const m = start.getMonth() + mOff;
+            const maxDay = new Date(y, m + 1, 0).getDate();
+            const cand = new Date(y, m, Math.min(dueDay, maxDay));
+            if (cand >= start && cand <= end) {
+              const daysAway = Math.round((cand - start) / 86400000);
+              const when = daysAway === 0 ? "HOY jueves" : ("en " + daysAway + "d (" + formatDateShort(cand) + ")");
+              items.push({
+                date: cand,
+                text: "Apartar/pagar " + d.name + " " + when + " ($" + bal.toFixed(2) + " · " + (d.method || "Divisas") + ")"
+              });
+            }
+          }
+        });
+
+        // 2. Pensión hijos (día 22)
+        for (let mOff = 0; mOff <= 1; mOff++) {
+          const y = start.getFullYear();
+          const m = start.getMonth() + mOff;
+          const maxDay = new Date(y, m + 1, 0).getDate();
+          const cand = new Date(y, m, Math.min(22, maxDay));
+          if (cand >= start && cand <= end) {
+            const daysAway = Math.round((cand - start) / 86400000);
+            const when = daysAway === 0 ? "HOY jueves" : ("en " + daysAway + "d (" + formatDateShort(cand) + ")");
+            items.push({
+              date: cand,
+              text: "Blindar pensión hijos " + when + " ($" + (Number(state.blocks.kids) || 180) + ")"
+            });
+          }
+        }
+
+        // 3. Bono bimestral $80 (días 3-4 en meses pares)
+        for (let mOff = 0; mOff <= 1; mOff++) {
+          const y = start.getFullYear();
+          const m = start.getMonth() + mOff;
+          if (((y * 12 + m) % 2) !== 0) continue;
+          const cand = new Date(y, m, 3);
+          if (cand >= start && cand <= end) {
+            items.push({
+              date: cand,
+              text: "Revisar bono $80 (" + formatDateShort(cand) + ") -> abono extra deuda P1"
+            });
+          }
+        }
+
+        // 4. Partidas de Semana 4 con corte mensual (ej. Internet día 10)
+        (state.w4Items || []).forEach(function (it) {
+          if (String(it.name || "").toLowerCase().indexOf("por asignar") !== -1) return;
+          if (it.alertMode !== "mensual_corte" || !it.dueDay) return;
+          for (let mOff = 0; mOff <= 1; mOff++) {
+            const y = start.getFullYear();
+            const m = start.getMonth() + mOff;
+            const maxDay = new Date(y, m + 1, 0).getDate();
+            const cand = new Date(y, m, Math.min(Number(it.dueDay), maxDay));
+            if (cand >= start && cand <= end) {
+              const daysAway = Math.round((cand - start) / 86400000);
+              const when = daysAway === 0 ? "HOY jueves" : ("en " + daysAway + "d (" + formatDateShort(cand) + ")");
+              items.push({
+                date: cand,
+                text: "Apartar/pagar " + it.name + " " + when + " ($" + Number(it.amount || 0).toFixed(2) + ")"
+              });
+            }
+          }
+        });
+
+        items.sort(function (a, b) { return a.date - b.date; });
+        return items;
+      }
+
+      function getThursdayBlockGuidance(d) {
+        const upcoming = getUpcomingObligationsForThursday(d, 21);
+        const day = d.getDate();
+        const weekOfMonth = Math.ceil(day / 7);
+        const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+        const isFifthOrClosing = (weekOfMonth >= 5) || (day + 7 > lastDay && weekOfMonth === 4);
+
+        const w4Ops = (state.w4Items || []).filter(function (it) {
+          return String(it.name || "").toLowerCase().indexOf("por asignar") === -1;
+        });
+        const gasItem = w4Ops.find(function (it) { return String(it.name || "").toLowerCase().indexOf("gasolina") !== -1; });
+        const shaveItem = w4Ops.find(function (it) { return String(it.name || "").toLowerCase().indexOf("afeitad") !== -1; });
+        const netItem = w4Ops.find(function (it) { return String(it.name || "").toLowerCase().indexOf("internet") !== -1; });
+        const gasAmt = gasItem ? Number(gasItem.amount || 50) : 50;
+        const shaveAmt = shaveItem ? Number(shaveItem.amount || 30) : 30;
+        const netAmt = netItem ? Number(netItem.amount || 30) : 30;
+
+        let baseTag = "Cobro Jueves (Sem. " + weekOfMonth + ")";
+        let baseAction = "Hoy tienes la plata: aparta gasolina ($" + gasAmt.toFixed(0) + ", recarga periódica), afeitadas ($" + shaveAmt.toFixed(0) + ", ciclo 15d) y lo que venza en los próximos 21 días.";
+
+        if (weekOfMonth === 4 || isFifthOrClosing) {
+          baseTag = "Cobro Sem. 4 · Pagar Internet + Apartar";
+          const otherParts = upcoming
+            .filter(function (x) { return x.text.toLowerCase().indexOf("internet") === -1; })
+            .slice(0, 2)
+            .map(function (x) { return x.text; });
+          baseAction =
+            "HOY pagas/apartas Internet adelantado ($" + netAmt.toFixed(0) + ", corte día 10) + apartas Gasolina ($" + gasAmt.toFixed(0) + ", recarga c/7d) + Afeitadas ($" + shaveAmt.toFixed(0) + ", si toca hoy afeita y repite en 15d)" +
+            (otherParts.length ? (". Próximos cortes: " + otherParts.join(" · ")) : ".");
+        } else if (upcoming.length > 0) {
+          const topTexts = upcoming.slice(0, 3).map(function (x) { return x.text; });
+          const hasDebt = upcoming.some(function (x) { return x.text.indexOf("Apartar/pagar ") === 0; });
+          baseTag = hasDebt ? "Cobro · Deuda/Corte próximo" : "Cobro · Apartado próximo";
+          baseAction = "Próximos 21 días: " + topTexts.join(" · ") + ". (Si el corte cae fin de semana, decides si pagas hoy o esperas al día del corte).";
+        } else if (weekOfMonth === 1) {
+          baseTag = "Cobro · Mercado/Base";
+          baseAction = "Haz mercado/secos/aseo ($" + (Number(state.blocks.w1) || 210) + ") y verifica que el Internet (pagado en Sem 4) siga activo el día 10.";
+        }
+
+        return {
+          tag: baseTag,
+          action: baseAction
+        };
+      }
+
+      function isDebtSettledForReminder(r) {
+        if (!r) return false;
+        const debts = state.debts || [];
+        if (!debts.length) return false;
+        const matchKey = String(r.debtMatch || "").trim().toLowerCase();
+        if (matchKey) {
+          const found = debts.find(function (d) {
+            return String(d.name || "").trim().toLowerCase().indexOf(matchKey) !== -1;
+          });
+          if (found) {
+            return (Number(found.amount) || 0) + (Number(found.unpaidInterest) || 0) <= 0.01;
+          }
+        }
+        return false;
+      }
+
+      function renderReminders() {
+        const tbody = document.getElementById("remindersBody");
+        if (!tbody) return;
+        const rawList = state.reminders || [];
+        const today = new Date();
+        const enriched = rawList.map(function (r) {
+          const settled = isDebtSettledForReminder(r);
+          const effectivelyActive = Boolean(r.active) && !settled;
+          const nextDates = effectivelyActive ? getNextOccurrences(r, 2, today) : [];
+          const nextDate = nextDates.length ? nextDates[0] : null;
+          const followDate = nextDates.length > 1 ? nextDates[1] : null;
+          const thGuidance = (r.freq === "jueves" && nextDate) ? getThursdayBlockGuidance(nextDate) : null;
+          const nextStr = settled ? "SALDADA ($0)" : (nextDate ? formatDateShort(nextDate) : "—");
+          const followStr = settled
+            ? " · apagada al liquidar"
+            : (followDate ? " · sig: " + formatDateShort(followDate) : "");
+          const statusBadge = settled
+            ? ' <span class="badge b-low">SALDADA</span>'
+            : (r.active ? "" : ' <span class="badge b-mid">PAUSADA</span>');
+          const weekBadge = thGuidance ? ' <span class="pill">' + esc(thGuidance.tag) + "</span>" : "";
+          const actionText = thGuidance
+            ? (esc(r.action) + '<div class="sub" style="color:var(--accent); margin-top:3px;">Cobro ' + esc(formatDateShort(nextDate)) + ': ' + esc(thGuidance.action) + "</div>")
+            : esc(r.action);
+          return {
+            r: r,
+            settled: settled,
+            effectivelyActive: effectivelyActive,
+            nextDate: nextDate,
+            nextStr: nextStr,
+            followStr: followStr,
+            statusBadge: statusBadge,
+            weekBadge: weekBadge,
+            actionText: actionText
+          };
+        });
+
+        enriched.sort(function (a, b) {
+          if (a.settled !== b.settled) return a.settled ? 1 : -1;
+          if (a.effectivelyActive !== b.effectivelyActive) return a.effectivelyActive ? -1 : 1;
+          const ta = a.nextDate ? a.nextDate.getTime() : Number.MAX_SAFE_INTEGER;
+          const tb = b.nextDate ? b.nextDate.getTime() : Number.MAX_SAFE_INTEGER;
+          if (ta !== tb) return ta - tb;
+          return String(a.r.time || "09:00").localeCompare(String(b.r.time || "09:00"));
+        });
+
+        tbody.innerHTML = enriched.map(function (item) {
+          const r = item.r;
+          return (
+            "<tr>" +
+            "<td><strong>" + esc(r.title) + '</strong><div><span class="pill">' + esc(r.type) + "</span>" + item.weekBadge + item.statusBadge + "</div></td>" +
+            "<td><strong>" + esc(item.nextStr) + "</strong> · <strong>" + esc(r.time || "09:00") + '</strong><div class="sub">' + freqLabel(r) + esc(item.followStr) + "</div></td>" +
+            '<td class="text-right"><strong>' + (Number(r.repeat) || 1) + "x</strong></td>" +
+            "<td>" + item.actionText + "</td>" +
+            '<td class="text-right" style="white-space:nowrap;">' +
+              '<button type="button" style="padding:5px 8px; margin-right:3px; font-size:0.78rem;" data-edit-rem="' + r.id + '">Editar</button>' +
+              '<button type="button" style="padding:5px 8px; margin-right:3px; font-size:0.78rem;" data-toggle-rem="' + r.id + '">' + (r.active ? "Pausar" : "Activar") + "</button>" +
+              '<button type="button" class="del-btn" style="padding:5px 8px; font-size:0.78rem;" data-del-rem="' + r.id + '">✕</button>' +
+            "</td>" +
+            "</tr>"
+          );
+        }).join("");
+
+        const gasEl = document.getElementById("gasSnippet");
+        if (gasEl) {
+          const lines = rawList.filter(function (r) { return r.active && !isDebtSettledForReminder(r); }).map(function (r) {
+            return "  { title: " + JSON.stringify(r.title) + ", type: " + JSON.stringify(r.type) + ", freq: " + JSON.stringify(r.freq) + ", day: " + (Number(r.day) || 0) + ", anchorDate: " + JSON.stringify(r.anchorDate || "2027-01-28") + ", time: " + JSON.stringify(r.time || "09:00") + ", repeat: " + (Number(r.repeat) || 1) + ", action: " + JSON.stringify(r.action) + " }";
+          }).join(",\n");
+          gasEl.textContent =
+            "function enviarRecordatoriosAccionables() {\n" +
+            "  const email = Session.getActiveUser().getEmail();\n" +
+            "  const hoy = new Date();\n" +
+            "  const dia = hoy.getDate();\n" +
+            "  const dow = hoy.getDay();\n" +
+            "  const dayMs = 86400000;\n" +
+            "  const reglas = [\n" + lines + "\n  ];\n" +
+            "  const activos = reglas.filter(function(r) {\n" +
+            "    if (r.freq === 'jueves') return dow === 4;\n" +
+            "    if (r.freq === 'quincenal') {\n" +
+            "      const p = String(r.anchorDate || '2027-01-28').split('-');\n" +
+            "      const a = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));\n" +
+            "      const diffDays = Math.round((new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()) - a) / dayMs);\n" +
+            "      return diffDays >= 0 && diffDays % 15 === 0;\n" +
+            "    }\n" +
+            "    if (r.freq === 'bimestral') {\n" +
+            "      const maxDay = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate();\n" +
+            "      return dia === Math.min(r.day || 3, maxDay) && ((hoy.getFullYear() * 12 + hoy.getMonth()) % 2 === 0);\n" +
+            "    }\n" +
+            "    const maxDay = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate();\n" +
+            "    return dia === Math.min(r.day || 1, maxDay);\n" +
+            "  });\n" +
+            "  if (activos.length && email) {\n" +
+            "    const cuerpo = activos.map(function(r) { return '[' + r.type + ' @ ' + r.time + ' · ' + r.repeat + 'x] ' + r.title + ': ' + r.action; }).join('\\n');\n" +
+            "    MailApp.sendEmail({ to: email, subject: 'Recordatorios Plan Financiero v37-v11', body: cuerpo });\n" +
+            "  }\n" +
+            "}";
+        }
+      }
+
+      function addReminder() {
+        const title = (document.getElementById("remTitle").value || "").trim();
+        const type = document.getElementById("remType").value || "Pagar";
+        const freq = document.getElementById("remFreq").value || "mensual";
+        const day = Math.max(0, Math.min(31, parseInt(document.getElementById("remDay").value, 10) || 0));
+        const time = document.getElementById("remTime").value || "09:00";
+        const repeat = Math.max(1, Math.min(10, parseInt(document.getElementById("remRepeat").value, 10) || 1));
+        const action = (document.getElementById("remAction").value || "").trim();
+        if (!title || !action) {
+          setStatus("Completa la actividad y qué hacer con la plata.");
+          return;
+        }
+        state.reminders.push({
+          id: Date.now(),
+          title: title,
+          type: type,
+          freq: freq,
+          day: day,
+          anchorDate: formatDateISO(new Date()),
+          time: time,
+          repeat: repeat,
+          action: action,
+          active: true
+        });
+        document.getElementById("remTitle").value = "";
+        document.getElementById("remAction").value = "";
+        saveState("Recordatorio agregado.");
+        renderReminders();
+      }
+
+      function editReminder(id) {
+        const r = (state.reminders || []).find(function (x) { return x.id === id; });
+        if (!r) return;
+        const t = window.prompt("Hora (HH:MM):", r.time || "09:00");
+        if (t === null) return;
+        const rep = window.prompt("Cantidad de recordatorios/repeticiones (1-10):", String(r.repeat || 1));
+        if (rep === null) return;
+        const act = window.prompt("Qué hacer con la plata en mano:", r.action || "");
+        if (act === null) return;
+        let anchor = r.anchorDate || "2027-01-28";
+        if (r.freq === "quincenal") {
+          const ancPrompt = window.prompt("Fecha ancla quincenal (YYYY-MM-DD):", anchor);
+          if (ancPrompt !== null && ancPrompt.trim()) anchor = ancPrompt.trim();
+        }
+        r.time = t.trim() || r.time;
+        r.repeat = Math.max(1, Math.min(10, parseInt(rep, 10) || r.repeat));
+        r.action = act.trim() || r.action;
+        r.anchorDate = anchor;
+        saveState("Recordatorio actualizado.");
+        renderReminders();
+      }
+
+      function toggleReminder(id) {
+        const r = (state.reminders || []).find(function (x) { return x.id === id; });
+        if (!r) return;
+        r.active = !r.active;
+        saveState(r.active ? "Recordatorio activado." : "Recordatorio pausado.");
+        renderReminders();
+      }
+
+      function deleteReminder(id) {
+        state.reminders = (state.reminders || []).filter(function (x) { return x.id !== id; });
+        saveState("Recordatorio eliminado.");
+        renderReminders();
+      }
+
+      function playAlarmBeep() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = 880;
+          gain.gain.value = 0.15;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          setTimeout(function () { osc.stop(); ctx.close(); }, 450);
+        } catch (e) {}
+      }
+
+      function testAlarmAndNotify() {
+        playAlarmBeep();
+        const log = document.getElementById("alarmLog");
+        if ("Notification" in window) {
+          Notification.requestPermission().then(function (perm) {
+            if (perm === "granted") {
+              new Notification("Mi Plan Financiero v37", { body: "Alarma y notificación activas en Chrome." });
+              if (log) log.textContent = "Estado: notificación enviada y sonido probado.";
+            } else {
+              if (log) log.textContent = "Estado: sonido probado (permiso de notificación pendiente).";
+            }
+          });
+        } else if (log) {
+          log.textContent = "Estado: sonido probado.";
+        }
+      }
+
+      function exportAlertsCSV() {
+        const rows = [
+          ["Subject", "Start Date", "Start Time", "End Date", "End Time", "Description", "Private"]
+        ];
+        const today = new Date();
+        (state.reminders || []).filter(function (r) { return r.active && !isDebtSettledForReminder(r); }).forEach(function (r) {
+          const occCount = r.freq === "jueves" ? 4 : (r.freq === "quincenal" ? 3 : 2);
+          const dates = getNextOccurrences(r, occCount, today);
+          const parts = String(r.time || "09:00").split(":");
+          const hh = Number(parts[0]) || 9;
+          const mm = String(Number(parts[1]) || 0).padStart(2, "0");
+          const ampm = hh >= 12 ? "PM" : "AM";
+          const h12 = String(((hh + 11) % 12) + 1).padStart(2, "0");
+          const startTime = h12 + ":" + mm + ":00 " + ampm;
+          const reps = Math.max(1, Number(r.repeat) || 1);
+          dates.forEach(function (d) {
+            const mmddyyyy = formatDateMMDDYYYY(d);
+            for (let k = 0; k < reps; k++) {
+              const thG = (r.freq === "jueves") ? getThursdayBlockGuidance(d) : null;
+              const sub = "[" + r.type + " " + (k + 1) + "/" + reps + "] " + r.title + (thG ? " (" + thG.tag + ")" : "");
+              const desc = thG ? (r.action + " | Qué hacer ese jueves: " + thG.action) : r.action;
+              rows.push([sub, mmddyyyy, startTime, mmddyyyy, startTime, desc, "TRUE"]);
+            }
+          });
+        });
+        const csv = rows.map(function (r) {
+          return r.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(",");
+        }).join("\r\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "alertas-plan-financiero-google-calendar.csv";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1200);
+        setStatus("CSV descargado con fechas reales para Google Calendar.");
+      }
+
+      function copyGasSnippet() {
+        const el = document.getElementById("gasSnippet");
+        const text = el ? el.textContent : "";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            setStatus("Google Apps Script copiado al portapapeles.");
+          });
+        }
+      }
+
+      /* Eventos globales */
+      document.addEventListener("click", function (ev) {
+        const tabBtn = ev.target.closest("[data-tab]");
+        if (tabBtn) { showTab(tabBtn.dataset.tab); return; }
+        const actBtn = ev.target.closest("[data-action]");
+        if (actBtn) {
+          const act = actBtn.dataset.action;
+          if (act === "toggle-lock") toggleLock();
+          else if (act === "export-ics") exportICS();
+          else if (act === "reset-blocks") resetBlocks();
+          else if (act === "export-json") exportJSON();
+          else if (act === "import-json-trigger") document.getElementById("importFile").click();
+          else if (act === "add-w4") addW4Item();
+          else if (act === "add-debt") addDebt();
+          else if (act === "add-fx") addFx();
+          else if (act === "add-proj") addProj();
+          else if (act === "add-chk") addChk();
+          else if (act === "copy-ficha") copyFicha();
+          else if (act === "test-alarm") testAlarmAndNotify();
+          else if (act === "export-csv") exportAlertsCSV();
+          else if (act === "copy-gas") copyGasSnippet();
+          else if (act === "add-reminder") addReminder();
+          return;
+        }
+        const delDebtBtn = ev.target.closest("[data-del-debt]");
+        if (delDebtBtn) { deleteDebt(Number(delDebtBtn.dataset.delDebt)); return; }
+        const delFxBtn = ev.target.closest("[data-del-fx]");
+        if (delFxBtn) { deleteFx(Number(delFxBtn.dataset.delFx)); return; }
+        const doneW4Btn = ev.target.closest("[data-done-w4]");
+        if (doneW4Btn) { toggleW4Done(Number(doneW4Btn.dataset.doneW4)); return; }
+        const savedW4Btn = ev.target.closest("[data-saved-w4]");
+        if (savedW4Btn) { setW4Saved(Number(savedW4Btn.dataset.savedW4)); return; }
+        const editW4Btn = ev.target.closest("[data-edit-w4]");
+        if (editW4Btn) { editW4Item(Number(editW4Btn.dataset.editW4)); return; }
+        const delW4Btn = ev.target.closest("[data-del-w4]");
+        if (delW4Btn) { deleteW4Item(Number(delW4Btn.dataset.delW4)); return; }
+        const editRemBtn = ev.target.closest("[data-edit-rem]");
+        if (editRemBtn) { editReminder(Number(editRemBtn.dataset.editRem)); return; }
+        const togRemBtn = ev.target.closest("[data-toggle-rem]");
+        if (togRemBtn) { toggleReminder(Number(togRemBtn.dataset.toggleRem)); return; }
+        const delRemBtn = ev.target.closest("[data-del-rem]");
+        if (delRemBtn) { deleteReminder(Number(delRemBtn.dataset.delRem)); return; }
+        const delProjBtn = ev.target.closest("[data-del-proj]");
+        if (delProjBtn) { deleteProj(Number(delProjBtn.dataset.delProj)); return; }
+      });
+
+      document.addEventListener("change", function (ev) {
+        if (ev.target.id === "fxDest") { const ce = document.getElementById("fxDestCustom"); if (ce) ce.style.display = (ev.target.value === "cat:Otro") ? "block" : "none"; updateFxPreview(); return; }
+        if (ev.target.id === "fxBs" || ev.target.id === "fxBcv" || ev.target.id === "fxUsd") { updateFxPreview(); return; }
+        if (ev.target.id === "imp1" || ev.target.id === "imp2" || ev.target.id === "imp3") { saveImp(); return; }
+        if (ev.target.id === "importFile") { importJSON(ev); return; }
+        if (ev.target.id === "cfgBaseMonth") {
+          state.income = Math.max(0, Number(ev.target.value) || 0);
+          saveState("Ingreso base actualizado.");
+          renderAll();
+          return;
+        }
+        if (ev.target.id === "cfgStrategy") {
+          state.strategy = ev.target.value === "bola" ? "bola" : "avalancha";
+          saveState("Estrategia actualizada.");
+          renderTutor();
+          renderFicha();
+        renderReminders();
+          return;
+        }
+        if (ev.target.id === "cfgIncludeBonus") {
+          state.includeBonus = ev.target.value === "1";
+          saveState("Cálculo de bono bimestral actualizado.");
+          renderTutor();
+          renderFicha();
+        renderReminders();
+          return;
+        }
+        const chk = ev.target.closest("[data-chk]");
+        if (chk) toggleChk(chk.dataset.chk);
+      });
+
+      ["sKids", "sW1", "sW2", "sW3", "sW4"].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("input", syncBlocks);
+      });
+      ["fxBs", "fxBuy"].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("input", function () { autoCalcFxUsd(); updateFxPreview(); });
+      });
+      ["fxBcv", "fxUsd", "fxPaid"].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("input", updateFxPreview);
+      });
+
+      function renderAll() {
+        renderAlerts();
+        renderLock();
+        renderBlocks();
+        renderW4();
+        renderDebts();
+        populateFxDestOptions();
+        renderFx();
+        renderProjects();
+        renderChecklist();
+        renderTutor();
+        renderFicha();
+        renderReminders();
+      }
+
+      if (location.protocol === "content:" || location.href.indexOf("content://") !== -1) {
+        document.getElementById("contentBanner").style.display = "block";
+      }
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
